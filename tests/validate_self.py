@@ -61,7 +61,7 @@ def prepare(dest, window=None):
     git("config", "user.name", "Local kit check")
     git("config", "user.email", "fixture@invalid.test")
     git("config", "core.autocrlf", "false")
-    git("fetch", "-q", "--no-tags", str(ROOT), "HEAD")
+    git("fetch", "-q", "--no-tags", "--update-shallow", str(ROOT), "HEAD")
     git("switch", "-q", "-C", "main", "FETCH_HEAD")
     base = git("rev-parse", "HEAD")
     if git("status", "--porcelain") or run(

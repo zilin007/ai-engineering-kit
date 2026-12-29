@@ -113,9 +113,30 @@ def prepare(dest, window=None):
     git("add", ".aidev/baseline.json", ".aidev/project.json")
     git("commit", "-qm", "Record local baseline for the kit")
     audit = flow("audit")
+    view = json.loads(
+        run(
+            sys.executable,
+            "-I",
+            "-B",
+            ".aidev/flow.py",
+            "cycle",
+            "--input",
+            '{"intent":"consult"}',
+        )
+    )
+    if (
+        view.get("action") != "answer"
+        or view.get("skill") != "aidev-sop"
+        or view.get("required_followups")
+        or not view.get("instructions")
+        or git("branch", "--list", "aidev-meta")
+    ):
+        raise RuntimeError("隔离副本无法只读加载统一工程规程")
     if (
         not audit.get("ready")
-        or audit.get("skills") != 13
+        or audit.get("skills") != 1
+        or audit.get("actions") != 63
+        or audit.get("lifecycles") != ["change", "maintenance", "project"]
         or audit.get("history_issues")
         or git("status", "--porcelain")
         or git("remote")

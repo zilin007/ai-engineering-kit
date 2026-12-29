@@ -1,10 +1,11 @@
-"""Local V6 release migration exercises. Use the exact original ZIP when available."""
+"""Migration from the original V6 ZIP and the last 13-Skill Git source."""
 
 import hashlib
-import os
-import subprocess
+import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 import unittest
 import zipfile
@@ -18,7 +19,9 @@ PROJECT = ".aidev/project.json"
 BASE = ".aidev/baseline.json"
 
 
-class RevisionTransfer(unittest.TestCase):
+class TransferFixture(unittest.TestCase):
+    git_source = False
+
     def setUp(self):
         self.q = q = fixture.TestInstall()
         self.addCleanup(q.doCleanups)
@@ -26,51 +29,107 @@ class RevisionTransfer(unittest.TestCase):
         q.init()
         self.root = q.repo
         self.journal = self.root / ".git/aidev-v6-rollback.json"
-        if ORIGINAL.is_file():
+        self.old = None
+        if not self.git_source and ORIGINAL.is_file():
             self.assertEqual(
                 hashlib.sha256(ORIGINAL.read_bytes()).hexdigest(), ORIGINAL_SHA
             )
             with zipfile.ZipFile(ORIGINAL) as release:
                 release.extractall(q.directory)
             self.old = q.directory / "ai-engineering-kit-v6"
-        else:
-            # Standalone release tests use an inert old-kit fixture and its own manifest.
-            self.old = q.directory / "fixture-old"
-            self.copy_dist(self.old)
+
+    def seed(self, provider, private=False):
+        """Create an existing installation. No dependency on downloads or prior kit files."""
+        q = self.q
+        if self.old:
+            q.call(
+                sys.executable,
+                "-B",
+                self.old / "install.py",
+                self.root,
+                "--provider",
+                provider,
+                *(["--ci"] if provider != "git" else []),
+                *(["--private-skills"] if private else []),
+            )
+            return
+        # In a full clone exercise the Git manifest against actual historical bytes.
+        # A source archive uses inert fixtures with their own, local test manifest.
+        filename = "upgrade-git.json" if self.git_source else "upgrade-v6.json"
+        manifest = json.loads((DIST / filename).read_bytes())
+        index = manifest["files"] if self.git_source else manifest
+        archive = None
+        if self.git_source:
+            source = manifest["source_commit"]
+            self.assertRegex(source, r"^[a-f0-9]{64}$")
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env.update(
+                GIT_NO_LAZY_FETCH="1",
+                GIT_NO_REPLACE_OBJECTS="1",
+                GIT_ALLOW_PROTOCOL="file",
+            )
+            history = subprocess.run(
+                ["git", "archive", "--format=zip", source, "kit", "providers"],
+                cwd=DIST,
+                check=False,
+                capture_output=True,
+                env=env,
+                timeout=30,
+            )
+            if history.returncode == 0:
+                archive = zipfile.ZipFile(io.BytesIO(history.stdout))
+                self.addCleanup(archive.close)
+        skills = ".aidev/skills" if private else ".agents/skills"
+        tag = "managed" if self.git_source else "v6"
+        config = json.loads(
+            (
+                DIST / "kit/.agents/skills/aidev-sop/assets/templates/project.json"
+            ).read_bytes()
+        )
+        config.update(
+            project_id="existing-project",
+            provider=provider,
+            target="stable",
+            skills=skills,
+        )
+        if not self.git_source:
+            config.pop("source")
+            config["release"] = "6.0.0"
+        for name in index:
+            path = name.replace(".aidev/skills/", ".agents/skills/")
+            if path.startswith(".agents/skills/") and not name.startswith(skills + "/"):
+                continue
+            raw = ("old fixture " + name + "\n").encode()
+            src = "kit/" + path
+            if path.endswith(".yml"):
+                selected = {
+                    "github": ".github/workflows/aidev.yml",
+                    "gitlab": ".gitlab/ci/aidev.yml",
+                }
+                if path != selected.get(provider):
+                    continue
+                src = f"providers/{provider}.yml"
+            elif path == ".aidev/.gitignore":
+                raw = b"/local/\n"
+            elif path == ".aidev/.gitattributes":
+                raw = b"*.py text eol=lf\n"
+            elif not path.startswith(".aidev/") and not path.startswith(".agents/"):
+                raw = f"<!-- aidev:{tag}:begin -->\nfixture\n<!-- aidev:{tag}:end -->\n".encode()
+            if archive:
+                raw = archive.read(src)
+                if private and path.endswith((".md", ".json")):
+                    raw = raw.replace(b".agents/skills", b".aidev/skills")
+                self.assertIn(hashlib.sha256(raw).hexdigest(), index[name], name)
+            else:
+                index[name] = [hashlib.sha256(raw).hexdigest()]
+            if path == "AGENTS.md" and (self.root / path).exists():
+                raw = self.prefix + b"\r\n" + raw.replace(b"\n", b"\r\n")
+            fixture.write(self.root / name, raw)
+        fixture.write(self.root / PROJECT, config)
+        if not archive:
             self.q.dist = q.directory / "fixture-new"
             self.copy_dist(self.q.dist)
-            old = self.old / "kit"
-            fixture.write(
-                old / PROJECT,
-                dict(json.loads((old / PROJECT).read_bytes()), release="6.0.0"),
-            )
-            fixture.write(old / ".aidev/common.py", "# previous release\n")
-            for name in (
-                "AGENTS.md",
-                "GEMINI.md",
-                "CLAUDE.md",
-                ".github/copilot-instructions.md",
-            ):
-                fixture.write(
-                    old / name,
-                    "<!-- aidev:v6:begin -->\nfixture\n<!-- aidev:v6:end -->\n",
-                )
-            manifest = json.loads((DIST / "upgrade-v6.json").read_bytes())
-            for path in old.rglob("*"):
-                if path.is_file():
-                    name = path.relative_to(old).as_posix()
-                    raw = path.read_bytes()
-                    for key, value in (
-                        (name, raw),
-                        (
-                            name.replace(".agents/skills/", ".aidev/skills/"),
-                            raw.replace(b".agents/skills", b".aidev/skills"),
-                        ),
-                    ):
-                        manifest.setdefault(key, []).append(
-                            hashlib.sha256(value).hexdigest()
-                        )
-            fixture.write(self.q.dist / "upgrade-v6.json", manifest)
+            fixture.write(self.q.dist / filename, manifest)
 
     @staticmethod
     def copy_dist(target):
@@ -84,23 +143,16 @@ class RevisionTransfer(unittest.TestCase):
         self.q.git("commit", "-qm", "fixture")
 
     def install(self, private=False):
-        q = self.q
         self.prefix = "保留团队约定\r\n".encode()
         fixture.write(self.root / "AGENTS.md", self.prefix)
         if private:
             fixture.write(
+                self.root / ".agents/skills/aidev-resume/SKILL.md", "Team skill"
+            )
+            fixture.write(
                 self.root / ".gitlab-ci.yml", "project-only:\n  script: echo private\n"
             )
-        q.call(
-            sys.executable,
-            "-B",
-            self.old / "install.py",
-            self.root,
-            "--provider",
-            "gitlab" if private else "github",
-            "--ci",
-            *(["--private-skills"] if private else []),
-        )
+        self.seed("gitlab" if private else "github", private)
         self.cfg = dict(
             fixture.read_config(self.root),
             ready=True,
@@ -160,6 +212,15 @@ class RevisionTransfer(unittest.TestCase):
             ),
         )
         self.assertFalse((self.root / BASE).exists())
+        root = self.root / self.cfg["skills"]
+        self.assertEqual(list(root.rglob("SKILL.md")), [root / "aidev-sop/SKILL.md"])
+        self.assertTrue((root / "aidev-sop/scripts/engine.py").is_file())
+        if private:
+            self.assertEqual(
+                (self.root / ".agents/skills/aidev-resume/SKILL.md").read_bytes(),
+                b"Team skill",
+            )
+        self.assertFalse((self.root / ".aidev/engine.py").exists())
         self.assertTrue(self.journal.is_file())
         self.assertEqual(q.git("rev-parse", "aidev-meta"), rev)
         self.assertFalse(
@@ -197,6 +258,57 @@ class RevisionTransfer(unittest.TestCase):
         self.assertEqual((self.root / "AGENTS.md").read_bytes(), old)
         self.assertEqual(fixture.read_config(self.root), self.cfg)
 
+
+class GitTransfer(TransferFixture):
+    git_source = True
+
+    def test_V40_native_git_upgrade_and_rollback(self):
+        self.roundtrip(False)
+
+    def test_V40_private_git_upgrade_and_rollback(self):
+        self.roundtrip(True)
+
+    def test_V40_conflict_in_retired_skill_preserves_all_files(self):
+        self.install()
+        path = ".agents/skills/aidev-resume/SKILL.md"
+        fixture.write(self.root / path, "team rules")
+        self.commit()
+        self.assertIn(path, self.q.migrate("--apply", "--ci", fail=True))
+        self.assertFalse(self.journal.exists())
+        self.assertFalse(self.q.git("status", "--porcelain"))
+
+    def test_V40_missing_moved_engine_fails_closed(self):
+        self.install()
+        (self.root / ".aidev/engine.py").unlink()
+        self.commit()
+        self.assertIn("engine.py", self.q.migrate("--apply", "--ci", fail=True))
+        self.assertFalse(self.q.git("status", "--porcelain"))
+
+    def test_V40_live_work_and_unsettled_delivery_defer_switch(self):
+        self.install()
+        rev = self.ledger(
+            work={
+                "work-1": {"pause": {"kind": "user"}},
+                "work-2": {"closed": {"rid": "r"}},
+            },
+            care={"active": {"id": "window-3"}},
+        )
+        preview = self.q.migrate("--ci")
+        for marker in ("work-1", "work-2", "window-3"):
+            self.assertIn(marker, preview)
+        self.assertIn("在途", self.q.migrate("--apply", "--ci", fail=True))
+        self.assertEqual(self.q.git("rev-parse", "aidev-meta"), rev)
+        self.assertFalse(self.journal.exists())
+        self.assertFalse(self.q.git("status", "--porcelain"))
+
+    def test_V40_pending_local_creation_blocks_switch(self):
+        self.install()
+        fixture.write(self.root / ".aidev/local/pending-new.json", {"id": "pending"})
+        self.assertIn("pending-new", self.q.migrate("--apply", "--ci", fail=True))
+        self.assertFalse(self.journal.exists())
+
+
+class RevisionTransfer(TransferFixture):
     def test_V30_native_roundtrip(self):
         self.roundtrip(False)
 
@@ -274,6 +386,7 @@ upgrade.upgrade(Namespace(directory=install.Path(sys.argv[2]),apply=True,rollbac
                 self.root,
             ],
             cwd=self.q.directory,
+            check=False,
             env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
             capture_output=True,
             encoding="utf-8",
@@ -291,7 +404,7 @@ upgrade.upgrade(Namespace(directory=install.Path(sys.argv[2]),apply=True,rollbac
 
     def test_V30_plain_git_upgrade_requires_real_new_baseline(self):
         q = self.q
-        q.call(sys.executable, "-B", self.old / "install.py", self.root)
+        self.seed("git")
         cfg = fixture.read_config(self.root)
         cfg.update(
             ready=True,

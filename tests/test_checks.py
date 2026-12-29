@@ -11,6 +11,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit" / ".aidev"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "kit/.agents/skills/aidev-sop/scripts")
+)
 import verify
 from checks_run import parse_report
 

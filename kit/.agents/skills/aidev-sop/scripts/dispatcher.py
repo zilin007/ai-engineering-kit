@@ -19,13 +19,95 @@ from common import (
 )
 
 
-def instructions(c, name):
-    path = safe(Path(c["skills"]) / name / "SKILL.md")
+def instructions(c, book, action):
+    """Resolve trusted procedures only from the pinned contract, never work input."""
+    package = safe(Path(c["skills"]) / book["skill"])
+    rule = book["actions"][action]
+    refs = rule["references"]
+    sections = [safe(package / ref).read_text(encoding="utf-8-sig") for ref in refs]
+    require(all(section.strip() for section in sections), "当前工程规程内容为空")
     return dict(
-        skill=name,
-        skill_file=path.as_posix(),
-        instructions=path.read_text(encoding="utf-8-sig"),
+        skill=book["skill"],
+        skill_file=(package / "SKILL.md").as_posix(),
+        lifecycle=rule["lifecycle"],
+        executor=rule["executor"],
+        references=refs,
+        instructions="\n\n".join(sections),
     )
+
+
+def followups(meta, state, work, action, user, intent):
+    """Rebuild obligations from durable facts. Never create a second mutable queue."""
+    if intent == "maintenance":
+        work = None
+    if intent in ("pause", "cancel", "consult") or (
+        work and (work.get("cancelled") or work.get("pause", {}).get("kind") == "user")
+    ):
+        return []
+    pending = []
+    if (
+        work
+        and action
+        in ("approve", "report", "wait-target", "wait-evidence", "stop", "unblock")
+        and engine.holds(work, user)
+        and state["branch"] == work["branch"]
+    ):
+        level = state["recovery_level"]
+        if level == "diverged":
+            pending.append(dict(action="recover", id=work["id"]))
+        elif level == "working":
+            pending.append(
+                dict(
+                    action="checkpoint",
+                    id=work["id"],
+                    reason="先在授权内核实并保存关联文件",
+                )
+            )
+        elif (
+            level == "local_saved"
+            and state.get("shared_mode")
+            and not work.get("pause")
+        ):
+            pending.append(
+                dict(action="sync", id=work["id"], reason="本机提交尚未在共享端核实")
+            )
+        elif work.get("closed") and work.get("checkpoint", {}).get("head") == oid(
+            "HEAD"
+        ):
+            pending.append(dict(action="release", id=work["id"]))
+    for key in state.get("target_checks", []):
+        pending.append(dict(action="integrate", id=key))
+    for key in state.get("corrections", []) if intent != "maintenance" else []:
+        pending.append(dict(action="correction", id=key))
+    hint = state.get("maintenance")
+    if hint and intent != "maintenance":
+        pending.append(
+            dict(intent="maintenance", action=hint["action"], reason=hint["reason"])
+        )
+    held = set()
+    for key, effect in meta["effects"].items():
+        if (
+            intent == "maintenance"
+            and meta["reports"][effect["rid"]]["kind"] == "delivery"
+        ):
+            continue
+        if effect["state"] in ("planned", "unknown"):
+            pending.append(
+                dict(
+                    action="reconcile-send",
+                    rid=effect["rid"],
+                    key=key,
+                    channel=effect["channel"],
+                )
+            )
+        if effect["state"] in ("planned", "unknown", "shown", "confirmed"):
+            held.add(effect["rid"])
+    for rid, report in meta["reports"].items():
+        if intent == "maintenance" and report["kind"] == "delivery":
+            continue
+        if rid not in held and not meta.get("receipts", {}).get(rid):
+            pending.append(dict(action="report", rid=rid, kind=report["kind"]))
+    return pending
 
 
 def execute(api, c, book, key, user, params):
@@ -72,7 +154,10 @@ def execute(api, c, book, key, user, params):
             audit=audit,
             completed=[],
             wake="新请求",
-            **instructions(c, book["events"]["care-audit"]),
+            next_kind="done",
+            submit_allowed=False,
+            required_followups=[],
+            **instructions(c, book, "answer"),
         )
     if remote(c):
         api.once(c, book, "refresh", None, {}, user, None)
@@ -99,6 +184,14 @@ def execute(api, c, book, key, user, params):
             return dict(
                 terminal=True,
                 duplicate=True,
+                next_kind="continue",
+                submit_allowed=False,
+                required_followups=[],
+                id=old.get("work"),
+                intent="maintenance"
+                if old["action"].startswith("care-")
+                or (old["action"] == "feedback" and not old.get("work"))
+                else "resume",
                 receipt=old,
                 action="resume",
                 wake="上次写入已生效，立即用原工作 id 无 submit 重读 cycle",
@@ -129,7 +222,6 @@ def execute(api, c, book, key, user, params):
             attachment["health"] = care.health(meta.get("care", {}), s)
             if trigger:
                 care.verify_origin(meta.get("care", {}), s, trigger, user)
-        agent = state["skill"]
         can_run = False
         if action in ("first-commit", "baseline"):
             require(submission is None, "请先按接入规程建立基线")
@@ -152,7 +244,7 @@ def execute(api, c, book, key, user, params):
             action = intent
             terminal = False
             note = "按用户真实授权及现场证据处理，保留旧决定"
-            if work["branch"] != branch():
+            if work["branch"] != branch() or state["action"] == "restore":
                 action = "restore"
             elif not engine.holds(work, user):
                 action = "claim"
@@ -270,6 +362,17 @@ def execute(api, c, book, key, user, params):
                 )
                 for r in attachment["criteria"]
             ]
+        if action in ("restore", "claim") and state.get("recovery_level") == "diverged":
+            action = "recover"
+            terminal = True
+            note = "最新断点或共享分支不一致，保留本机和远端现场，不回退到较旧版本"
+            wake = "核实原工作区和共享断点"
+        if (
+            action == "claim"
+            and state.get("recovery_level") == "shared_verified"
+            and work["checkpoint"]["head"] != oid("HEAD")
+        ):
+            action = "restore"
         if action == "restore" and (
             git("status", "--porcelain")
             or (
@@ -293,12 +396,10 @@ def execute(api, c, book, key, user, params):
             note = "原工作仍在有效认领期"
             wake = work["claim"]["until"]
         if action in book["events"]:
-            agent = book["events"][action]
             wake = "专项返回新证据后立即重算" if not terminal else wake
         else:
             choice = next((r for r in book["routes"] if r["action"] == action), None)
             if choice and state["action"] != action:
-                agent = choice["skill"]
                 if not terminal:
                     wake = choice["wake"]
         if (
@@ -307,7 +408,6 @@ def execute(api, c, book, key, user, params):
             and not engine.holds(work, user)
         ):
             action = "claim"
-            agent = book["events"]["checkpoint"]
         if action == "propose":
             try:
                 engine.validate(c, engine.plan(work))
@@ -324,6 +424,12 @@ def execute(api, c, book, key, user, params):
         token = digest(
             [
                 c["project_id"],
+                user,
+                digest(book),
+                trigger,
+                (work or {}).get("candidate")
+                if action in ("architecture", "review", "resolve", "accept")
+                else None,
                 intent,
                 subject,
                 action,
@@ -333,7 +439,21 @@ def execute(api, c, book, key, user, params):
                 event if action == "new" else None,
             ]
         )
+        rule = book["actions"][action]
+        next_kind = rule["executor"]
+        if action == "propose" and not can_run:
+            next_kind = "agent"
+        elif action == "unblock" and intent != "unblock":
+            next_kind = "wait"
+        elif action == "discover" or (
+            action == "stop"
+            and state["phase"] in ("settled", "cancelled")
+            and intent != "maintenance"
+        ):
+            next_kind = "done"
         packet = dict(
+            next_kind=next_kind,
+            submit_allowed=rule["submit"],
             action=action,
             id=subject,
             revision=rev,
@@ -347,50 +467,39 @@ def execute(api, c, book, key, user, params):
             changes=notices,
             context=attachment,
             view=state,
-            **instructions(c, agent),
         )
         if submission is not None and not can_run:
             require(
                 submission["ticket"] == token,
                 "当前版本、触发事件或动作已改变，丢弃旧票据后重读 cycle",
             )
-            require(
-                action
-                not in (
-                    "stop",
-                    "wait-target",
-                    "wait-evidence",
-                    "discover",
-                    "report",
-                    "select",
-                    "answer",
-                    "recover",
-                    "correction",
-                    "propose",
-                    "baseline",
-                    "first-commit",
-                ),
-                "当前为宿主处理或等待动作",
-            )
+            require(rule["submit"], "当前为宿主处理或等待动作")
             body = submission["data"]
             submission = None
         elif not can_run:
+            packet.update(instructions(c, book, action))
+            packet["required_followups"] = followups(
+                meta, state, work, action, user, intent
+            )
             # Checkpoints are returned even if a platform is missing. The host owns
             # file selection, human decisions, code edits, commits and external sends.
             if (
-                work
+                intent != "maintenance"
+                and work
                 and work["branch"] == branch()
                 and action not in ("recover", "stop")
             ):
                 packet["persistence"] = dict(
                     clean=not git("status", "--porcelain"),
                     head=oid("HEAD"),
-                    shared=bool(work.get("checkpoint", {}).get("shared")),
+                    shared=state["recovery_level"] == "shared_verified",
+                    level=state["recovery_level"],
                     last_shared=work.get("last_shared"),
                 )
             if (
                 intent != "maintenance"
                 and state["maintenance"]
+                and packet["required_followups"]
                 and action
                 in (
                     "report",
@@ -429,7 +538,7 @@ def execute(api, c, book, key, user, params):
         try:
             result = api.once(c, book, action, subject, {**body, **control}, user, None)
         except (ValueError, KeyError, TypeError, OSError, RuntimeError) as error:
-            if action not in api.CHECKED or not subject:
+            if not api.checked(book, action) or not subject:
                 raise
             # Do not retry identical inputs on behalf of the host. Persisted
             # failure evidence is a new fact, including after an automatic verify.
@@ -454,7 +563,17 @@ def execute(api, c, book, key, user, params):
                 wake=restored["pause"]["wake"]
                 if blocked
                 else "修复后重新 cycle，无需重新批准原方案",
-                **instructions(c, book["events"]["checkpoint"] if blocked else agent),
+                next_kind="wait" if blocked else "agent",
+                submit_allowed=False,
+                required_followups=followups(
+                    after,
+                    restored,
+                    after["work"][subject],
+                    "unblock" if blocked else "repair",
+                    user,
+                    intent,
+                ),
+                **instructions(c, book, "unblock" if blocked else action),
             )
 
         steps.append(action)
@@ -509,6 +628,14 @@ def execute(api, c, book, key, user, params):
             return dict(
                 terminal=True,
                 action="stop",
+                next_kind="wait"
+                if result.get("status") in ("busy", "incomplete", "pending")
+                else "done",
+                submit_allowed=False,
+                intent=intent,
+                required_followups=followups(
+                    read_state(c)[1], state, None, "stop", user, intent
+                ),
                 completed=steps,
                 changes=notices,
                 reason=result.get("status"),
@@ -518,6 +645,11 @@ def execute(api, c, book, key, user, params):
     return dict(
         terminal=True,
         action="stop",
+        next_kind="continue",
+        intent=intent,
+        id=key,
+        submit_allowed=False,
+        required_followups=[],
         completed=steps,
         changes=notices,
         reason="本轮到达安全上限，保留断点",

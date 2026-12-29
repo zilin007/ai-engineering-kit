@@ -24,7 +24,7 @@ jobs:
           TARGET: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
         run: |
           set -euo pipefail
-          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BASE" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]
           target=${TARGET#refs/heads/}
           git check-ref-format "refs/heads/$target"
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w 0)
@@ -39,7 +39,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BASE" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]
           target=${TARGET#refs/heads/}
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT

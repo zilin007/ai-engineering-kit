@@ -1,4 +1,4 @@
-"""Migrate a recognized legacy package to the Git distribution. Preview by default, apply to a clean Git worktree, or undo the local migration."""
+"""Migrate a recognized Git installation or legacy package to the single Skill. Preview by default, apply to a clean Git worktree, or undo the local migration."""
 
 from __future__ import annotations
 
@@ -15,12 +15,14 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from install import (  # noqa: E402 - preview must not create bytecode
+from install import (
     DIST,
     ENTRY,
     ERRORS,
     GITHUB,
     GITLAB,
+    NATIVE,
+    PRIVATE,
     PROJECT,
     SIDECAR,
     apply,
@@ -192,27 +194,29 @@ def retained_files(root, revision):
     }
 
 
+# Paths relative to the single installed Skill. Keep the V5 identifiers in
+# the shadow inventory so old records are traceable without loading old tools.
 SKILLS = {
-    "project-init": "bootstrap",
-    "project-onboard": "bootstrap",
-    "project-context": "resume",
-    "handoff": "resume",
-    "requirement-analysis": "proposal",
-    "implementation-plan": "proposal",
-    "architecture-design": "design",
-    "design-change": "design",
-    "test-design": "implement",
-    "development": "implement",
-    "acceptance": "delivery",
-    "requirement-close": "delivery",
-    "project-audit": "maintenance",
-    "knowledge-distill": "maintenance",
-    "maintenance-scheduler": "scheduler",
-    "sop": "sop",
-    "architecture-review": "architecture-review",
-    "quality-check": "quality-check",
-    "code-review": "code-review",
-    "reporting": "reporting",
+    "project-init": "references/project/bootstrap.md",
+    "project-onboard": "references/project/bootstrap.md",
+    "project-context": "references/operations/recovery.md",
+    "handoff": "references/operations/recovery.md",
+    "requirement-analysis": "references/change/proposal.md",
+    "implementation-plan": "references/change/proposal.md",
+    "architecture-design": "references/change/design.md",
+    "design-change": "references/change/design.md",
+    "test-design": "references/change/implementation.md",
+    "development": "references/change/implementation.md",
+    "acceptance": "references/change/delivery.md",
+    "requirement-close": "references/change/delivery.md",
+    "project-audit": "references/maintenance/knowledge.md",
+    "knowledge-distill": "references/maintenance/knowledge.md",
+    "maintenance-scheduler": "references/maintenance/scheduling.md",
+    "sop": "SKILL.md",
+    "architecture-review": "references/review/architecture.md",
+    "quality-check": "references/review/quality.md",
+    "code-review": "references/review/code.md",
+    "reporting": "references/operations/reporting.md",
 }
 
 
@@ -240,7 +244,7 @@ def migration(root, args, head):
     cfg = decode(read(root, PROJECT) or b"{}")
     check(
         cfg.get("schema") == 5 and cfg.get("release") == "5.0.0",
-        "仅支持已核对发行清单的 V5.0.0 或 V6.0.0，拒绝覆盖",
+        "仅支持已核对清单的 Git 安装、V5.0.0 或 V6.0.0，拒绝覆盖",
     )
     check(read(root, INVENTORY) is None, "已有迁移清单，先核对上次迁移状态")
     provider, target, skills = settings(root, False, args, cfg)
@@ -352,6 +356,10 @@ def ledger_refs(root):
 
 
 def check_work(root, cfg, refs, applying):
+    pending = ".aidev/local/pending-new.json"
+    if read(root, pending) is not None:
+        print("本机新建记录待核实", pending)
+        check(not applying, f"先在原工作树核对未完成的新建操作 {pending}")
     name = cfg.get("coord_remote", "")
     check(
         not name or re.fullmatch("[A-Za-z0-9][A-Za-z0-9._-]*", name), "协调远端名无效"
@@ -371,6 +379,7 @@ def check_work(root, cfg, refs, applying):
         and state.get("project_id") == cfg["project_id"]
         and state.get("target") == cfg["target"]
         and type(state.get("rev")) is int
+        and state["rev"] >= 0
         and all(
             isinstance(state.get(k), dict)
             for k in ("work", "reports", "issues", "effects")
@@ -381,7 +390,7 @@ def check_work(root, cfg, refs, applying):
         k
         for k, w in state["work"].items()
         if not w.get("cancelled")
-        and not w.get("closed")
+        and not w.get("integrated")
         and not w.get("rejected_landing")
     ]
     print(
@@ -394,17 +403,24 @@ def check_work(root, cfg, refs, applying):
         "外部操作",
         len(state["effects"]),
     )
+    care = state.get("care", {})
+    if care.get("active"):
+        active.append("维护窗口 " + care["active"]["id"])
+    if care.get("registration", {}).get("mode") == "scheduled":
+        print(
+            "需按原任务身份更新并回读宿主提示、执行端、时区与触发回执。迁移器不注册或停用任务。"
+        )
     if active:
-        print("在途需求", "、".join(active), "新基线要求先处理在途需求")
+        print("在途需求或维护窗口", "、".join(active), "请先核实交付生效并处置未办事项")
         check(
             not applying,
-            "已有在途需求，保留旧工作树和原记录，先按原计划完成或交接后再升级",
+            "存在在途需求或维护窗口，保留旧工作树和原记录，先按原授权处理后再升级",
         )
 
 
-def replace_v6_entry(name, old, new, index):
-    start = b"<!-- aidev:v6:begin -->"
-    end = b"<!-- aidev:v6:end -->"
+def replace_entry(name, old, new, index, tag):
+    start = b"<!-- aidev:" + tag + b":begin -->"
+    end = b"<!-- aidev:" + tag + b":end -->"
     check(
         old
         and old.count(start) == old.count(end) == 1
@@ -423,15 +439,23 @@ def replace_v6_entry(name, old, new, index):
 
 def revision(root, args, head, cfg, refs):
     """Upgrade only known, unmodified distribution files. Keep all live project facts."""
+    git_source = cfg.get("source") == "git" and "release" not in cfg
     check(
-        cfg.get("release") == "6.0.0"
+        (git_source or cfg.get("release") == "6.0.0")
         and isinstance(cfg.get("project_id"), str)
         and cfg["project_id"].strip(),
-        "需要 V6.0.0 和明确项目身份",
+        "需要已核对的 Git 安装或 V6.0.0 和明确项目身份",
     )
     provider, target, skills = settings(root, False, args, cfg)
     check_work(root, cfg, refs, args.apply)
-    index = decode(read(DIST, "upgrade-v6.json"))
+    if git_source:
+        manifest = decode(read(DIST, "upgrade-git.json"))
+        index = manifest["files"]
+        print("按受审 Git 来源核对旧组件", manifest["source_commit"])
+        tag = b"managed"
+    else:
+        index = decode(read(DIST, "upgrade-v6.json"))
+        tag = b"v6"
     files = kit_files(root, args, provider, target, skills)
     check(decode(files[PROJECT])["source"] == "git", "目标来源不符")
     current = dict(cfg, source="git", ready=False)
@@ -466,7 +490,7 @@ def revision(root, args, head, cfg, refs):
     for name, data in files.items():
         old = read(root, name)
         if name in ENTRY:
-            data = replace_v6_entry(name, old, data, index)
+            data = replace_entry(name, old, data, index, tag)
         elif name == PROJECT:
             check(decode(old) == cfg, "项目配置已变动")
         elif name.startswith(personal) and old is not None:
@@ -476,10 +500,31 @@ def revision(root, args, head, cfg, refs):
             if name in index and name not in CI and not name.startswith(personal):
                 conflicts.add(name + " (缺失)")
                 continue
-        elif not stock(index, name, old) and old != data:
+        elif not stock(index, name, old) and (name in index or old != data):
             conflicts.add(name)
             continue
         stage(plan, name, old, data)
+    # Retire only tracked, recognized old components in the configured root.
+    # A private installation may coexist with unrelated native skills.
+    retired = []
+    for name in sorted(index.keys() - files.keys() - CI):
+        if name.startswith(personal):
+            continue
+        if name.startswith((NATIVE + "/", PRIVATE + "/")) and not name.startswith(
+            skills + "/"
+        ):
+            continue
+        old = read(root, name)
+        if old is None or not stock(index, name, old):
+            conflicts.add(name)
+            continue
+        retired.append(name)
+        stage(plan, name, old, None)
+    if retired:
+        tracked = set(git(root, "ls-files", "-z", "--", *retired).split("\0"))
+        conflicts.update(
+            name + " (未纳入 Git)" for name in retired if name not in tracked
+        )
     base = ".aidev/baseline.json"
     before = read(root, base)
     if before is not None:
@@ -637,6 +682,11 @@ def upgrade(args):
         )
         check(git(root, "rev-parse", "HEAD") == head, "迁移期间基线发生变化")
         check(ledger_refs(root) == refs, "迁移期间协调版本发生变化")
+        if cfg.get("schema") == 6:
+            check(
+                read(root, ".aidev/local/pending-new.json") is None,
+                "迁移期间出现未完成的新建操作",
+            )
         check(not journal.exists(), "已有回退记录，须先核实原迁移状态")
         backup(root, head, plan, journal, refs)
         apply(root, plan)

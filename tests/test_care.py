@@ -11,11 +11,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kit" / ".aidev"))
+SKILL = Path(__file__).resolve().parents[1] / "kit/.agents/skills/aidev-sop"
+sys.path.insert(0, str(SKILL / "scripts"))
 import care
 from common import commit_state, git, read_state
 
-KIT = Path(__file__).resolve().parents[1] / "kit" / ".aidev"
+KIT = SKILL / "assets/templates"
 
 
 def write(name, text):
@@ -110,6 +111,7 @@ class Care(unittest.TestCase):
             "native_id": "sim-" + desk,
             "next": obj["next"],
             "zone": obj["zone"],
+            "prompt": obj["prompt"],
             "workspace": "simulation",
             "proof": "injected readback",
         }

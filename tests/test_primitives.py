@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parents[1] / "kit" / ".aidev"
+TOOLS = Path(__file__).resolve().parents[1] / "kit/.agents/skills/aidev-sop/scripts"
 
 # Each invocation uses a separate Python process. Faults terminate the process, not the git server.
 WORKER = """

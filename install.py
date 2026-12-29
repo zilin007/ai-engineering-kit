@@ -318,9 +318,26 @@ def kit_files(root, args, provider, target, skills, installed=None, *, migrating
         if f.is_file():
             name = f.relative_to(base).as_posix().replace(NATIVE + "/", skills + "/", 1)
             data = f.read_bytes()
-            if skills != NATIVE and f.suffix in (".md", ".json"):
+            if skills != NATIVE and (
+                f.suffix in (".md", ".json")
+                or name in (".aidev/flow.py", ".aidev/forge.py")
+            ):
                 data = data.replace(NATIVE.encode(), skills.encode())
             result[name] = data
+    package = f"{skills}/aidev-sop/"
+    templates = package + "assets/templates/"
+    for name in (
+        "project.json",
+        "product.md",
+        "architecture/current.md",
+        "architecture/modules.md",
+        "standards/development.md",
+        "standards/testing.md",
+        "standards/acceptance.md",
+        "policy/maintenance.json",
+    ):
+        check(templates + name in result, "缺少初始化模板 " + name)
+        result[".aidev/" + name] = result[templates + name]
     for required in [
         PROJECT,
         *(
@@ -329,6 +346,18 @@ def kit_files(root, args, provider, target, skills, installed=None, *, migrating
                 "flow.py",
                 "flow.sh",
                 "flow.ps1",
+                "forge.py",
+                "guard.py",
+                "tools/python.sh",
+                "tools/python.ps1",
+                "tools/unittest_report.py",
+                "tools/node_report.mjs",
+            )
+        ),
+        *(
+            package + "scripts/" + name
+            for name in (
+                "flow.py",
                 "dispatcher.py",
                 "common.py",
                 "engine.py",
@@ -338,25 +367,30 @@ def kit_files(root, args, provider, target, skills, installed=None, *, migrating
                 "gates.py",
                 "reports.py",
                 "forge.py",
-                "guard.py",
                 "tools/knowledge.py",
-                "tools/python.sh",
-                "tools/python.ps1",
-                "tools/unittest_report.py",
-                "tools/node_report.mjs",
+                "tools/__init__.py",
             )
         ),
-        f"{skills}/aidev-sop/SKILL.md",
-        f"{skills}/aidev-sop/references/routes.json",
+        package + "SKILL.md",
+        package + "references/routes.json",
         *ENTRY,
     ]:
         check(required in result, "发行包缺失 " + required)
     check(
-        sum(
-            k.startswith(skills + "/aidev-") and k.endswith("/SKILL.md") for k in result
-        )
-        == 13,
-        "发行包的 13 份技能正文不完整",
+        {k for k in result if k.endswith("/SKILL.md")} == {package + "SKILL.md"},
+        "发行包应只含 aidev-sop 工程入口",
+    )
+    rules = decode(result[package + "references/routes.json"])
+    refs = {ref for item in rules["actions"].values() for ref in item["references"]}
+    check(
+        refs
+        and refs
+        == {
+            k[len(package) :]
+            for k in result
+            if k.startswith(package + "references/") and k.endswith(".md")
+        },
+        "工程规程不完整或缺少对应动作",
     )
     cfg = decode(result[PROJECT])
     if installed and not migrating:

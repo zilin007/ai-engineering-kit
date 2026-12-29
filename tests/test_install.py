@@ -88,7 +88,7 @@ class TestInstall(unittest.TestCase):
             (config["target"], config["provider"], config["ready"]),
             ("开发", "github", False),
         )
-        self.assertEqual(len(list((self.repo / ".agents").rglob("SKILL.md"))), 13)
+        self.assertEqual(len(list((self.repo / ".agents").rglob("SKILL.md"))), 1)
         self.assertFalse((self.repo / ".aidev/workflows").exists())
         self.assertTrue((self.repo / ".github/workflows/aidev.yml").is_file())
         self.assertFalse((self.repo / ".gitlab-ci.yml").exists())
@@ -121,7 +121,7 @@ class TestInstall(unittest.TestCase):
             self.assertIn(b".aidev/skills/aidev-sop/SKILL.md", data)
             self.assertEqual(data.count(b"aidev:managed:begin"), 1)
         self.assertEqual(len(list((self.repo / ".agents").rglob("SKILL.md"))), 1)
-        self.assertEqual(len(list((self.repo / ".aidev/skills").rglob("SKILL.md"))), 13)
+        self.assertEqual(len(list((self.repo / ".aidev/skills").rglob("SKILL.md"))), 1)
         self.assertEqual(
             (self.repo / ".gitlab-ci.yml").read_bytes(), b"existing:\n  script: true\n"
         )
@@ -153,7 +153,7 @@ class TestInstall(unittest.TestCase):
         self.dist = self.directory / "partial"
         shutil.copytree(DIST / "kit", self.dist / "kit")
         shutil.copy2(DIST / "install.py", self.dist / "install.py")
-        (self.dist / "kit/.aidev/dispatcher.py").unlink()
+        (self.dist / "kit/.agents/skills/aidev-sop/scripts/dispatcher.py").unlink()
         self.assertIn("dispatcher.py", self.installer(fail=True))
         self.assertFalse(self.repo.exists())
 
@@ -254,7 +254,7 @@ class TestInstall(unittest.TestCase):
 
     def test_V28_real_lock_abort_and_recovery(self):
         self.installer()
-        worker = "import sys;sys.path.insert(0,'.aidev');import common\nwith common.mutex():\n print('locked',flush=True); sys.stdin.readline()"
+        worker = "import sys;sys.path.insert(0,'.agents/skills/aidev-sop/scripts');import common\nwith common.mutex():\n print('locked',flush=True); sys.stdin.readline()"
         with subprocess.Popen(
             [sys.executable, "-I", "-B", "-c", worker],
             cwd=self.repo,
@@ -388,7 +388,7 @@ class TestInstall(unittest.TestCase):
                 ".aidev/reports",
             )
         )
-        self.assertEqual(len(list((self.repo / ".agents").rglob("SKILL.md"))), 13)
+        self.assertEqual(len(list((self.repo / ".agents").rglob("SKILL.md"))), 1)
         self.assertIn(b"aidev:managed:begin", (self.repo / "AGENTS.md").read_bytes())
         cfg = read_config(self.repo)
         self.assertFalse(cfg["ready"])

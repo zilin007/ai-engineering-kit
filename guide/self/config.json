@@ -23,6 +23,11 @@
   ],
   "protected_tests": ["tests/test_*.py"],
   "sensitive": ["install.*", "upgrade.*", "upgrade-*.json", "providers/*", "test.sh", "test.ps1"],
+  "standard_checks": {
+    "TST-04": ["workflow", "hosting"],
+    "ACC-04": ["hosting"]
+  },
+  "standard_reviews": ["DEV-01", "DEV-06"],
   "checks": {
     "workflow": {
       "kind": "consumer",

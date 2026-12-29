@@ -4,6 +4,7 @@ import re
 import uuid
 from datetime import datetime, timezone, timedelta
 import verify
+import governance
 import reports
 from common import (
     REF,
@@ -629,14 +630,43 @@ def immutable(path, content):
         save(f, content)
 
 
-def close(m, w, p, d):
+def close(c, m, w, p, d):
     evidence(w, p)
     require(not reports.pending(m, w), "尚有阻断意见")
     require(
         all(filled(d.get(k)) for k in ("summary", "risks", "lessons")),
         "需提交 summary、risks 和 lessons",
     )
+    governance.validate_review(c, w, w["review"].get("controls", {}))
     content = reports.body(w, p, d["summary"], d["risks"], d["lessons"])
+    proof = governance.proof(c, w)
+    content += "\n## 适用的工程规范与复核边界\n\n"
+    for name, ids in governance.for_action("close").items():
+        content += "- `" + name + "` · " + "、".join(ids) + "\n"
+    content += (
+        "\n受审文件摘要 `"
+        + proof["fingerprint"]
+        + "`。条款清单仅标明适用依据，各项结论以实际观察为准。\n"
+    )
+    content += (
+        "\n待单独核实或补齐的能力 · " + "、".join(proof["external_gaps"]) + "。\n"
+    )
+    for code, results in proof["observed"].items():
+        summary = "、".join(
+            name
+            + " "
+            + {"passed": "通过", "not_run": "本轮未执行", "debt": "存在存量例外"}[state]
+            for name, state in results.items()
+        )
+        content += f"\n- {code} 关联检查 · {summary}\n"
+    for code, item in w["review"].get("controls", {}).items():
+        content += (
+            f"\n- {code} 复核 · "
+            + "、".join(item["paths"])
+            + " · "
+            + item["finding"]
+            + "\n"
+        )
     rid, r = reports.initial(m, "delivery", w, content, d["summary"])
     path = A / "reports/delivery" / w["key"] / ("v%d.md" % r["version"])
     r["path"] = path.as_posix()
@@ -654,6 +684,7 @@ def close(m, w, p, d):
             "acceptance",
         )
     }
+    bundle["governance"] = proof
     file = workdir(w) / "evidence" / ("v%d.json" % r["version"])
     out = dict(
         id=w["id"],
@@ -1157,6 +1188,10 @@ def act(c, m, w, a, d, actor, expected):
                 c["review"] == "self" or mode == "independent",
                 "当前策略要求真实独立复核",
             )
+            if c.get("standard_reviews") or "controls" in d:
+                review["controls"] = governance.validate_review(
+                    c, w, d.get("controls", {})
+                )
             w["review"] = review
         else:
             reports.issue(m, w, d["findings"], actor, "review-" + digest(review))
@@ -1167,5 +1202,5 @@ def act(c, m, w, a, d, actor, expected):
         return dict(verification=w["acceptance"])
     if a == "close":
         require(target(c) == w["base"], "目标已前移，请核对并执行 rebase-plan 后复验")
-        return close(m, w, p, w["summary"])
+        return close(c, m, w, p, w["summary"])
     raise ValueError("无法执行的工作动作 " + a)

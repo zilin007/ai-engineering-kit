@@ -24,6 +24,8 @@
   "boundaries": [],
   "sensitive": [],
   "checks": {},
+  "standard_checks": {},
+  "standard_reviews": [],
   "protected_tests": [
     "tests/acceptance/*"
   ],

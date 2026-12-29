@@ -19,6 +19,7 @@ import care  # noqa: E402
 import dispatcher  # noqa: E402
 import engine  # noqa: E402
 import gates  # noqa: E402
+import governance  # noqa: E402
 import reports  # noqa: E402
 import verify  # noqa: E402
 from common import (  # noqa: E402
@@ -311,14 +312,35 @@ def handle(c, m, routes, a, key, d, user, base):
                 and not w.get("correction_required")
             ):
                 problems.append(w["key"] + " 关联证据已改变")
+        try:
+            fixed, controls, items = (
+                verify_baseline(c, routes) if c["ready"] else governance.validate(c)
+            )
+            governance.audit_records(items, m)
+            governance_info = dict(
+                fingerprint=digest(fixed),
+                unchanged_templates=governance.untailored(c),
+                controls=controls,
+                external_gaps=governance.gaps(c),
+                installed=sum(v == "installed" for v in items.values()),
+                conditional=sum(v == "conditional" for v in items.values()),
+                findings=[],
+            )
+            if d.get("files") is True:
+                governance_info["files"] = items
+        except (ValueError, OSError, TypeError, KeyError, AttributeError) as error:
+            governance_info = dict(
+                findings=[str(error)], external_gaps=["audit_incomplete"]
+            )
         return dict(
+            governance=governance_info,
             skills=1,
             actions=len(routes["actions"]),
             lifecycles=sorted(
                 {item["lifecycle"] for item in routes["actions"].values()} - {"shared"}
             ),
             history_issues=problems,
-            ready=c.get("ready"),
+            ready=c.get("ready") and not governance_info["findings"] and not problems,
             work=len(m["work"]),
             status=status(c, m, routes, key, user),
             note="只读历史核查。当前行为必须在实际目标重放",
@@ -329,21 +351,12 @@ def handle(c, m, routes, a, key, d, user, base):
         head = oid("HEAD")
         require(head, "空仓库先在授权下提交最小业务路径，再建基线")
         require(not engine.open_items(m), "活动需求期间不可自行重建放行规则")
-        for name in (
-            "product.md",
-            "architecture/current.md",
-            "architecture/modules.md",
-        ):
-            text = safe(A / name).read_text(encoding="utf-8-sig")
-            require(
-                "待填。" not in text
-                and any(
-                    filled(line) and not line.lstrip().startswith("#")
-                    for line in text.splitlines()
-                ),
-                "先按现有事实与人的决定完善 " + name,
-            )
+        fixed, _, items = governance.validate(c)
+        governance.audit_records(items, m)
+        care.schedule(c)
         result = verify.baseline(c)
+        require(governance.contract(c) == fixed, "运行期间治理资料改变，请重新审查")
+        result["governance"] = fixed
         c["ready"] = True
         result.update(
             base=head,
@@ -684,12 +697,14 @@ def verify_baseline(c, book):
     if not c["ready"]:
         return
     b = load(A / "baseline.json")
+    review = governance.validate(c, b)
     require(
         b.get("config") == digest(c)
         and b.get("catalog") == digest(book)
         and b.get("skills") == skill_digest(c, book),
         "受信配置、Skill 或动作表已变化，先单独审查并更新基线",
     )
+    return review
 
 
 def run(args, data):

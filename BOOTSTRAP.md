@@ -23,6 +23,10 @@ sh install.sh "/work/项目 A" --provider gitlab --target main --ci --dry-run
 6. 在业务 Git 根运行 `sh .aidev/flow.sh status` 或 `& .\.aidev\flow.ps1 status`。二者沿用 `python .aidev/flow.py` 兼容入口并加载包内运行时，需 Python 3.10+。先确认架构与模块分工，再按[质量契约](guide/checks.md)设置真实检查、验证拒绝路径并保存获准文件。空仓先创建最小可运行的首提交。执行 `python .aidev/flow.py baseline`，核实结果、基线文件和未通过项，按授权保存治理变更。
 7. 按[平台策略](guide/platforms.md)验证 CI、权威目标及身份。按[维护说明](guide/maintenance.md)核实宿主能力。回到 [cycle](guide/engineering.md) 恢复原业务意图。到期维护使用 maintenance 意图，维护唤醒不自动接手其他需求。
 
+## 文件与规范验收
+
+先核对 [文件责任表](kit/.aidev/FILES.md)，再把企业开发、测试、验收要求合并到项目的三份规范。按[检查与复核说明](guide/checks.md#如何逐项管理工程资料)关联已有命令和需要逐条判断的规则。基线前核实所有安装文件均已纳入 Git，本机目录保持忽略。通过只读审计检查规范是否仍沿用通用模板。报告组织能力缺口，不把接入成功解释为生产授权。
+
 ## 接入完成的证据
 
 从新会话只说业务意图，观察它能否从入口找到单个工程 Skill、定位目标和断点、发现例外和待办、生成下一项真实操作。再用预期失败的用例证明受信门禁有用。保存已完成范围、从哪一个断点可接续、未接通的平台或后台能力、未迁入事项与下一唤醒事件。无凭据、无授权、无真实运行的事项保持未核实。

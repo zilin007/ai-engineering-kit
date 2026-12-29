@@ -15,7 +15,10 @@ from unittest.mock import patch
 
 DIST = Path(__file__).resolve().parents[1]
 HOME = DIST / "kit/.aidev"
-spec = importlib.util.spec_from_file_location("aidev_readonly_forge", HOME / "forge.py")
+PACKAGE = DIST / "kit/.agents/skills/aidev-sop"
+spec = importlib.util.spec_from_file_location(
+    "aidev_readonly_forge", PACKAGE / "scripts/forge.py"
+)
 forge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(forge)
 BASE = "a" * 40
@@ -25,7 +28,7 @@ NEXT = "c" * 40
 
 class Platforms(unittest.TestCase):
     def setUp(self):
-        self.cfg = json.loads((HOME / "project.json").read_bytes())
+        self.cfg = json.loads((PACKAGE / "assets/templates/project.json").read_bytes())
         hosts = self.cfg["hosts"]
         hosts["github"].update(repo="org/test", reviewers=["Ada"])
         hosts["gitlab"].update(
@@ -210,7 +213,7 @@ class Policy(unittest.TestCase):
         self.root = Path(tmp.name)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.git("init", "-q", "-b", "main")
-        cfg = json.loads((HOME / "project.json").read_bytes())
+        cfg = json.loads((PACKAGE / "assets/templates/project.json").read_bytes())
         cfg.update(project_id="v6-test", target="main")
         self.write(".aidev/project.json", cfg)
         self.write(".aidev/guard.py", (HOME / "guard.py").read_bytes())

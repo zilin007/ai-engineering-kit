@@ -24,6 +24,10 @@ aidev-verification:
       trap 'rm -rf "$tmp"' EXIT
       git show "$BASE:.aidev/guard.py" > "$tmp/policy.py"
       python3 -I "$tmp/policy.py" --base "$BASE" --target="$target" --ledger
-      git archive "$BASE" .aidev | tar -x -C "$tmp"
+      paths=(.aidev)
+      if git cat-file -e "$BASE:.agents/skills/aidev-sop" 2>/dev/null; then
+        paths+=(.agents/skills/aidev-sop)
+      fi
+      git archive "$BASE" "${paths[@]}" | tar -x -C "$tmp"
       mkdir "$tmp/home"
       env -i PATH="$PATH" HOME="$tmp/home" LANG=C.UTF-8 GIT_TERMINAL_PROMPT=0 python3 -I "$tmp/.aidev/flow.py" ci --base "$BASE"

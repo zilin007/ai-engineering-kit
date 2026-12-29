@@ -79,6 +79,13 @@ def schedule(c):
         start -= period
     # Absolute trigger identity prevents a repeated hour producing a second run.
     job = "care-" + digest([need(c["project_id"]), c["target"]])[:20]
+    prompt = (
+        f"打开已绑定工作区，核对任务 {job}，读取 AGENTS.md 和 "
+        f"{c.get('skills', '.agents/skills')}/aidev-sop/SKILL.md。"
+        "按原登记主端身份用 intent=maintenance 进入 cycle，提交可核实的原生事件。"
+        "核实目标、来源清单及上次未办项。只执行获准的维护，不接管业务或代批。"
+        "汇报异常、待办变化或已生效变更，健康且无变化时静默。"
+    )
     return {
         **policy,
         "job": job,
@@ -89,7 +96,9 @@ def schedule(c):
         "next": (start + period).astimezone(timezone.utc).isoformat(),
         "today": current.date().isoformat(),
         "policy": digest([job, c["timezone"], policy]),
-        "prompt": f"在绑定的、可执行命令的项目中核对 {job}，读 AGENTS.md 和 {c.get('skills', '.agents/skills')}/aidev-sop/SKILL.md。以已登记主端身份走 S11 与 S12，核对工作区、策略、真实任务事件、目标、来源清单和上次未办项。只执行获准的维护，不替人批准。异常、待办变化或已生效变更交 S13，未变化时静默。",
+        # Keep calendar/cursor identity independent of host instructions.
+        "prompt": prompt,
+        "prompt_digest": digest(prompt),
     }
 
 
@@ -119,6 +128,11 @@ def reg_update(st, s, data, actor):
     }
     require(common.filled(rec["proof"]), "调度证据不能是占位符")
     if mode == "scheduled":
+        require(
+            data.get("prompt") == s["prompt"],
+            "需回读相同任务的实际提示词并匹配 care-schedule.prompt",
+        )
+        rec["prompt_digest"] = s["prompt_digest"]
         rec["zone"] = s["zone"]
         for field in ("native_id", "workspace", "next"):
             rec[field] = need(data.get(field), field, 500)
@@ -143,7 +157,15 @@ def reg_update(st, s, data, actor):
     require(not st.get("active"), "维护窗口已被认领，先按原授权完成或记录失败")
     same = prev and all(
         prev.get(k) == rec.get(k)
-        for k in ("job", "native_id", "policy", "owner", "mode", "workspace")
+        for k in (
+            "job",
+            "native_id",
+            "policy",
+            "owner",
+            "mode",
+            "workspace",
+            "prompt_digest",
+        )
     )
     rec.update(
         at=prev["at"] if same else stamp(),
@@ -161,6 +183,9 @@ def reg_update(st, s, data, actor):
 def health(st, s):
     r = st.get("registration", {})
     policy_ok = r.get("job") == s["job"] and r.get("policy") == s["policy"]
+    prompt_ok = (
+        r.get("mode") != "scheduled" or r.get("prompt_digest") == s["prompt_digest"]
+    )
     background = st.get("background", {})
     last = (
         background.get("at") if background.get("epoch") == r.get("epoch", 0) else None
@@ -169,6 +194,8 @@ def health(st, s):
         mode = "unregistered"
     elif not policy_ok:
         mode = "policy-changed"
+    elif not prompt_ok:
+        mode = "prompt-changed"
     elif r["mode"] != "scheduled":
         mode = r["mode"]
     elif st.get("background_error", {}).get("epoch") == r["epoch"]:
@@ -191,7 +218,7 @@ def health(st, s):
         "next": s["next"],
         "job": s["job"],
         "due": st.get("last_started", st.get("last_success", "")) < s["window"],
-        "registered": bool(r) and policy_ok,
+        "registered": bool(r) and policy_ok and prompt_ok,
     }
 
 
@@ -267,9 +294,7 @@ def hint(c, meta):
         return {
             "action": action,
             "reason": msg,
-            "skill": "aidev-scheduler"
-            if action == "care-register"
-            else "aidev-maintenance",
+            "skill": "aidev-sop",
             **extra,
         }
 
@@ -281,6 +306,14 @@ def hint(c, meta):
             run=a["id"],
         )
     if not h["registered"]:
+        if h["scheduling"] == "prompt-changed":
+            return step(
+                "care-register",
+                "原生任务提示词已过期，按原 job 与 native_id 授权更新并回读，禁止重复创建",
+                owner=h["registration"]["owner"],
+                native_id=h["registration"]["native_id"],
+                epoch=h["registration"]["epoch"],
+            )
         return step(
             "care-register",
             "先按 care-schedule 查重及回读，无法注册时登记 foreground 并说明缺口",
@@ -311,6 +344,7 @@ def verify_origin(st, s, data, actor):
             r.get("mode") == "scheduled"
             and r["owner"] == actor
             and r["policy"] == s["policy"]
+            and r.get("prompt_digest") == s["prompt_digest"]
             and r["job"] == s["job"]
             and type(data.get("epoch")) is int
             and data.get("epoch") == r["epoch"]

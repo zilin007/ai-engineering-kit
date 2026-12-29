@@ -9,6 +9,7 @@ import sys
 import test_lifecycle as sample
 
 sys.path.insert(0, str(sample.ROOT / "kit" / ".aidev"))
+sys.path.insert(0, str(sample.ROOT / "kit/.agents/skills/aidev-sop/scripts"))
 import engine
 import reports
 import flow
@@ -61,16 +62,16 @@ class Policy(unittest.TestCase):
         rules = json.loads(
             (root / "aidev-sop/references/routes.json").read_text(encoding="utf-8")
         )
-        reachable = set()
+        reachable = {rules["skill"]}
         for case in rules["routes"]:
             flag = case["when"]
             self.assertEqual(flow.choose(rules, {flag: True})["action"], case["action"])
-            reachable.add(case["skill"])
+            self.assertIn(case["action"], rules["actions"])
             if case["action"] in rules["autonomous"]:
                 self.assertEqual(case["on_error"], "bounded-repair")
-        reachable.update(rules["events"].values())
+        self.assertTrue(set(rules["events"]) <= rules["actions"].keys())
         self.assertEqual(reachable, {p.name for p in root.glob("aidev-*")})
-        self.assertEqual(len(reachable), 13)
+        self.assertEqual(reachable, {"aidev-sop"})
         with self.assertRaises(ValueError):
             flow.choose(rules, {"no such action": True})
 

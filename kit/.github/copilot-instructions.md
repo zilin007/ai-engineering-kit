@@ -1,5 +1,3 @@
 <!-- aidev:managed:begin -->
-在工作区根目录先读 `AGENTS.md` 与 `.agents/skills/aidev-sop/SKILL.md`。按主 Skill 识别意图和已验证进度，使用当前客户端自主推进。没有原生技能发现时直接读取对应文件。遵循人的方案和架构决策，不另启模型，不让用户逐步执行命令。
-
-可写场景先读主 Skill，按意图使用 `python .aidev/flow.py cycle --actor 当前会话名 --input JSON文件`，由当前客户端执行返回的专项，循环到 `terminal=true`。只读场景仅用 `status` 或 `cycle` 的 `consult`，不获取写权、不触发补查。
+先读项目根 `AGENTS.md` 和 `.agents/skills/aidev-sop/SKILL.md`。沿用一个工程入口，无原生 Skill 发现能力也可直接按路径读取。当前客户端自行运行 `python .aidev/flow.py cycle --actor 当前会话名 --input JSON文件`，使用返回的意图、动作、规程及待办连续执行到完成或必要等待。纯咨询只读资料或用 `consult`。尊重人在架构、模块和方案上的决定，不代批、不另启模型、不让用户逐步执行命令。
 <!-- aidev:managed:end -->

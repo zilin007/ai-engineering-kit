@@ -1,14 +1,14 @@
 """Optional exercise against the original V5 release. Runs in temporary local repositories only."""
 
 import hashlib
-import os
 import io
-from pathlib import Path
-import zipfile
-import tempfile
-import sys
 import json
+import os
 import subprocess as sp
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
 
 new = Path(__file__).resolve().parents[1]
 archive = (
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix="中文 文件 ") as temp:
     ):
         repo = root / ("应用 " + str(i))
 
-        def git(*args):
+        def git(*args, repo=repo):
             return run(
                 "git",
                 "-c",
@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="中文 文件 ") as temp:
         git("add", "-A")
         git("commit", "-qm", "existing")
 
-        def upgrade(*args):
+        def upgrade(*args, repo=repo):
             return run(sys.executable, "-B", new / "upgrade.py", repo, *args)
 
         upgrade(*ci)
@@ -114,7 +114,9 @@ with tempfile.TemporaryDirectory(prefix="中文 文件 ") as temp:
         upgrade(*ci, "--apply")
         assert json.loads(proj.read_bytes())["project_id"] == before["project_id"]
         assert not json.loads(proj.read_bytes())["ready"]
-        assert len(list(repo.rglob("SKILL.md"))) == 13
+        assert list(repo.rglob("SKILL.md")) == [
+            repo / before["skills"] / "aidev-sop/SKILL.md"
+        ]
         status = json.loads(
             run(sys.executable, "-B", ".aidev/flow.py", "status", at=repo)
         )

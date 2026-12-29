@@ -113,16 +113,20 @@ def leasefile(w):
     return LOCAL / (w["id"] + ".json")
 
 
-def holds(w, actor):
+def _local_claim(w):
+    """The previous holder's private checkout, even after its lease expired."""
     f = safe(leasefile(w))
     claim = w.get("claim") or {}
-    if (
-        claim.get("actor") != actor
-        or not f.is_file()
-        or claim.get("until", "") <= now()
-    ):
-        return False
-    return load(f).get("nonce") == claim["nonce"]
+    return bool(claim and f.is_file() and load(f).get("nonce") == claim["nonce"])
+
+
+def holds(w, actor):
+    claim = w.get("claim") or {}
+    return (
+        claim.get("actor") == actor
+        and claim.get("until", "") > now()
+        and _local_claim(w)
+    )
 
 
 def acquire(c, w, actor, rotate=False):
@@ -430,6 +434,17 @@ def facts(c, m, w, actor):
     if w["branch"] != branch():
         return {"restore": True}
     if not holds(w, actor):
+        # Another device advanced the very branch already checked out here.
+        # Let restore check the worktree and fast-forward before a new claim.
+        cp = w.get("checkpoint") or {}
+        if (
+            cp.get("shared")
+            and cp["head"] != oid("HEAD")
+            and not process(
+                "merge-base", "--is-ancestor", "HEAD", cp["head"], fail=False
+            ).returncode
+        ):
+            return {"restore": True}
         return {"claim": True}
     if not (workdir(w) / "plan.json").is_file():
         return {"recover": True}
@@ -664,6 +679,46 @@ def close(m, w, p, d):
     return dict(closed=out, integrated=False, report=content)
 
 
+def recovery_level(c, w):
+    """Describe the newest recoverable workspace using only locally visible refs.
+
+    Write paths refresh before evaluating this. A prior shared checkpoint is
+    evidence of history, never permission to overwrite a newer local-only one.
+    """
+    name = w["branch"]
+    cp = w.get("checkpoint") or {}
+    head = oid("refs/heads/" + name)
+    expected = cp.get("head")
+    if cp.get("clean") is False and not _local_claim(w):
+        return "diverged"
+    upstream = remote(c)
+    if upstream:
+        tracked = oid("refs/remotes/" + upstream + "/" + name)
+        published = cp if cp.get("shared") else w.get("last_shared", {})
+        if (tracked or None) != published.get("head"):
+            return "diverged"
+    if head and branch() == name and git("status", "--porcelain"):
+        return "working"
+    if upstream and cp.get("shared") and cp.get("clean") and expected:
+        if (
+            not head
+            or head == expected
+            or not process(
+                "merge-base", "--is-ancestor", head, expected, fail=False
+            ).returncode
+        ):
+            return "shared_verified"
+    if not head or (
+        expected
+        and expected != head
+        and process(
+            "merge-base", "--is-ancestor", expected, head, fail=False
+        ).returncode
+    ):
+        return "diverged"
+    return "local_saved"
+
+
 def restore(c, w):
     name = w["branch"]
     require(
@@ -674,6 +729,8 @@ def restore(c, w):
     ref = "refs/remotes/" + remote(c) + "/" + name if remote(c) else ""
     cp = w.get("checkpoint") or {}
     require(not git("status", "--porcelain"), "先在独立工作树恢复，禁止覆盖当前改动")
+    level = recovery_level(c, w)
+    require(level != "diverged", "共享断点缺失或分支不一致，先在原工作区核对并恢复")
     if not head:
         require(
             ref and oid(ref) and cp.get("shared") and oid(ref) == cp["head"],
@@ -682,7 +739,7 @@ def restore(c, w):
         git("switch", "-q", "--no-overwrite-ignore", "--track", "-c", name, ref)
     else:
         git("switch", "-q", "--no-overwrite-ignore", name)
-        if ref and cp.get("shared") and cp["head"] != head:
+        if level == "shared_verified" and cp["head"] != head:
             require(
                 oid(ref) == cp["head"]
                 and not process(
@@ -700,6 +757,9 @@ def act(c, m, w, a, d, actor, expected):
     if a == "claim":
         require(branch() == w["branch"], "请先 restore 任务")
         plan(w)
+        require(
+            recovery_level(c, w) != "diverged", "断点不一致或有未同步改动，先核实原现场"
+        )
         cp = w.get("checkpoint") or {}
         if cp.get("head"):
             require(
@@ -747,7 +807,8 @@ def act(c, m, w, a, d, actor, expected):
             )
             git("push", name, cp["head"] + ":" + ref)
             require(
-                git("ls-remote", name, ref).split()[0] == cp["head"], "远端断点未核实"
+                git("ls-remote", "--refs", name, ref).split() == [cp["head"], ref],
+                "远端断点未核实",
             )
             require(
                 holds(w, actor)
@@ -760,10 +821,31 @@ def act(c, m, w, a, d, actor, expected):
         else:
             last = w.get("checkpoint", {})
             cp["shared"] = bool(
-                last.get("shared") and last["head"] == cp["head"] and cp["clean"]
+                last.get("shared")
+                and last["head"] == cp["head"]
+                and cp["clean"]
+                and recovery_level(c, w) == "shared_verified"
             )
         if a == "release":
             require(cp["clean"], "释放前先保存业务分支，不要丢失未提交内容")
+            require(
+                type(d.get("cross_machine", False)) is bool, "cross_machine 需要布尔值"
+            )
+            if d.get("cross_machine"):
+                require(cp["shared"], "跨机交接需先 sync 并核实任务分支")
+                name = remote(c)
+                ref = "refs/heads/" + w["branch"]
+                from common import validate_remote
+
+                validate_remote(name)
+                require(
+                    git("ls-remote", "--refs", name, ref).split() == [cp["head"], ref]
+                    and git("ls-remote", "--refs", name, REF).split() == [oid(REF), REF]
+                    and holds(w, actor)
+                    and cp["head"] == oid("HEAD")
+                    and not git("status", "--porcelain"),
+                    "跨机交接时远端断点、协调版本、认领或工作区已改变，先对账",
+                )
             w["claim"] = None
         w["checkpoint"] = cp
         return dict(checkpoint=cp, paused=bool(w.get("pause")))

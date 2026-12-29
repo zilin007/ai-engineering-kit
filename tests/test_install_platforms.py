@@ -96,6 +96,36 @@ class Platforms(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.approval(self.gh, denied)
 
+    def test_V29_configured_workflow_report_uses_exact_pr_and_sha(self):
+        self.cfg["hosts"]["github"]["workflow"] = "check.yml"
+        platform = forge.auth_platform(self.cfg)
+        run = dict(
+            id=41,
+            head_sha=HEAD,
+            status="completed",
+            conclusion="success",
+            run_number=3,
+            pull_requests=[dict(number=8, base=dict(sha=BASE))],
+        )
+        with patch.object(
+            forge, "get_json", side_effect=[self.obj, {"workflow_runs": [run]}]
+        ) as get:
+            actual = forge.query_change(
+                platform, self.gh, {"api.github.com"}, HEAD, expected_base=BASE
+            )
+            self.assertIn("/workflows/check.yml/runs?", get.call_args.args[0])
+            self.assertIn("CI success", actual)
+        for invalid in ("../test.yml", "pull.yaml?sha=x", "check", "a/b.yml"):
+            self.cfg["hosts"]["github"]["workflow"] = invalid
+            with self.assertRaises(ValueError):
+                forge.auth_platform(self.cfg)
+
+    def test_V19_deny_cross_host_redirect(self):
+        with self.assertRaises(ValueError):
+            forge.DenyRedirect().redirect_request(
+                None, None, 302, "redirect", {}, "https://unexpected.invalid/"
+            )
+
     def test_V19_gitlab_approval_requires_reset_policy(self):
         self.cfg["provider"] = "gitlab"
         mr = {

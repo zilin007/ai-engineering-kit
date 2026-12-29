@@ -61,3 +61,7 @@ S09 按其协议提交 mode=independent、reviewer、proof 和实际决定。pro
 使用授权的测试项目和独立身份。在两个平台分别核验正常合并、压缩、候选更新后旧审批、目标前移、组合提交、退回重跑和维护分支。逐项记录工作流来源与 SHA、策略必需检查配置、目标和协调 SHA、平台运行链接、审批身份、最终允许或拒绝的结果。禁止在真实主分支上制造破坏性演练。tests/test_install_platforms.py 只验证本地 Git 和模拟 API 负载，不能用于宣称已在远端通过。
 
 原生 Windows 与 Linux 请分别解压同一发行包，在 UTF-8 中文和空格路径中运行 test.ps1 与 test.sh。检查实际测试数量、用例、返回码、文件锁中断恢复、命令参数和换行。Windows 建议 PowerShell 7，也提供 5.1 兼容的 ASCII 包装。旧版 PowerShell 传内联 JSON 可能丢引号，优先使用 UTF-8 输入文件路径。Linux 上的 pwsh 测试只覆盖脚本解释器。
+
+## 回读已有 GitHub 工作流
+
+在受信配置的 `hosts.github.workflow` 中指定工作流文件名，例如本项目的 `check.yml`。缺省值为 `aidev.yml`。只接受不带目录和查询参数的 YAML 文件名。查询时按当前 PR、来源提交和目标提交核对。读取网络使用宿主已配置的 HTTPS 代理及其证书信任链，拒绝重定向。成功回读工作流仍需单独核对审批权限、强制门禁和最终合入。

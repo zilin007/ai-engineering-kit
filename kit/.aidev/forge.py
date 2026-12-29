@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,6 +50,16 @@ def parse_url(url):
     return parts
 
 
+def workflow_file(cfg):
+    name = cfg.get("workflow", "aidev.yml")
+    require(
+        isinstance(name, str)
+        and re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*\.ya?ml", name),
+        "workflow 应为 GitHub Actions 工作流的 YAML 文件名",
+    )
+    return name
+
+
 def validate_platform(platform):
     require(isinstance(platform, dict), "请配置 platform")
     mode, primary = platform.get("mode"), platform.get("primary")
@@ -61,6 +72,8 @@ def validate_platform(platform):
         cfg = platform.get(provider)
         require(isinstance(cfg, dict), "请配置 " + provider)
         parse_url(cfg.get("url"))
+        if provider == "github":
+            workflow_file(cfg)
         repo = cfg.get("repo")
         require(
             isinstance(repo, str)
@@ -119,28 +132,29 @@ def endpoint(platform, url, change=False):
     raise ValueError("未关联到已配置的平台、仓库或对象类型")
 
 
+class DenyRedirect(HTTPRedirectHandler):
+    """Never forward a platform token or follow a redirected API request."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if fp is not None:
+            fp.close()
+        raise ValueError("平台 API 不允许重定向")
+
+
 def get_json(url, provider, allowed):
-    # Only endpoints constructed above are used. HTTPSConnection never follows redirects.
+    # Use the environment HTTPS proxy and normal certificate validation.
     parts = urlsplit(url)
     require(parts.scheme == "https" and parts.netloc in allowed, "未授权 API 主机")
-    headers = {"Accept": "application/json", "User-Agent": "aidev-readonly/6"}
+    headers = {"Accept": "application/json", "User-Agent": "aidev-readonly"}
     token = os.environ.get(provider.upper() + "_TOKEN")
     if token:
         headers["Authorization"] = "Bearer " + token
-    client = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=10)
-    try:
-        client.request(
-            "GET",
-            parts.path + ("?" + parts.query if parts.query else ""),
-            headers=headers,
-        )
-        response = client.getresponse()
+    req = Request(url, headers=headers, method="GET")
+    with build_opener(DenyRedirect()).open(req, timeout=10) as response:
         require(response.status == 200, "非成功响应")
         payload = response.read(2_000_001)
         require(len(payload) <= 2_000_000, "超出读取限制")
         return json.loads(payload)
-    finally:
-        client.close()
 
 
 UNAVAILABLE = (
@@ -173,7 +187,7 @@ def query_change(platform, url, allowed, head, key=None, expected_base=None):
                 return "过期，目标与本地需求基线不一致"
             runs = get_json(
                 project
-                + "/actions/workflows/aidev.yml/runs?event=pull_request&head_sha="
+                + f"/actions/workflows/{workflow_file(platform[provider])}/runs?event=pull_request&head_sha="
                 + head,
                 provider,
                 allowed,

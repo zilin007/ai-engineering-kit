@@ -3,7 +3,7 @@
 ## 验证流程
 
 1. 从干净的源码提交运行 `sh test.sh` 或 `& .\test.ps1`。核对失败和跳过数量。Python、Git、Node、Shell 及 PowerShell 用于不同适配器与集成用例。
-2. 运行 `python -B tests/validate_self.py`。脚本在全新临时仓库只取本机 HEAD，保留原有项目入口，先预览再安装，使用 [项目配置](self/config.json)、[产品范围](self/product.md)、[架构](self/architecture/current.md)、[模块](self/architecture/modules.md) 和 [规格](self/specs/current.md) 初始化真实基线。核对流程与平台检查、13 个 Skill 和干净工作树，输出来源 SHA、目标 SHA、维护策略与审计结果。副本不设置推送远端。
+2. 运行 `python -B tests/validate_self.py`。脚本在全新临时仓库沿用来源仓库的 Git 对象格式，只取本机 HEAD，保留原有项目入口，先预览再安装，使用 [项目配置](self/config.json)、[产品范围](self/product.md)、[架构](self/architecture/current.md)、[模块](self/architecture/modules.md) 和 [规格](self/specs/current.md) 初始化真实基线。核对流程与平台检查、13 个 Skill 和干净工作树，保留来源的浅克隆边界，不将缺失的历史当成完整。输出来源 SHA、目标 SHA、维护策略与审计结果。副本不设置推送远端。
 3. 需要中断接续或调度演练时，附加 `--keep` 和一个全新的仓库外目录。可用 `--test-window HH:MM` 设置副本的日巡检时间，按副本项目时区解释。该脚本不创建定时任务、不代批需求、不向托管平台写入。
 4. Linux 环境运行 `python -B tests/exercise_ci.py`，验证本地文件协议下的四套平台作业。用 `python -I -B tests/probe_delivery.py` 验证脱敏的访问控制样本。该探针执行已入库的示例源码，只在受信环境使用。
 5. 在 GitHub 检查 [Actions](../.github/workflows/check.yml) 的真实提交、各作业、系统版本及失败日志。Windows 验收需查看真实 Windows 作业。审批、退回和保护规则在获授权的仓库与分支独立验证。PR 中不能凭自行编写的候选工作流证明受保护合入。

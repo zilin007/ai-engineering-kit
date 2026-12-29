@@ -122,6 +122,24 @@ class Gate(unittest.TestCase):
             ],
         }
 
+    def test_V28_detect_git_line_ending_conversion_before_freeze_and_review(self):
+        self.base()
+        git("config", "core.autocrlf", "true")
+        test = "tests/test_orders.py"
+        write(test, (OWNER + FOREIGN).replace("\n", "\r\n"))
+        with self.assertRaisesRegex(ValueError, "CRLF.*test_orders.py"):
+            verify.freeze(self.c, self.p)
+        write(test, OWNER + FOREIGN)
+        write("orders.py", FIX.replace("\n", "\r\n"))
+        with self.assertRaisesRegex(ValueError, "CRLF.*orders.py"):
+            verify.architecture(self.c, self.p, REVIEW)
+        git("config", "core.autocrlf", "false")
+        write(".git/info/attributes", "orders.py text eol=lf\n")
+        with self.assertRaisesRegex(ValueError, "CRLF.*orders.py"):
+            verify.architecture(self.c, self.p, REVIEW)
+        write(".git/info/attributes", "orders.py -text\n")
+        self.assertIn("orders.py", verify.architecture(self.c, self.p, REVIEW)["paths"])
+
     def base(self):
         commit("base")
         b = verify.baseline(self.c)

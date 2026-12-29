@@ -24,8 +24,11 @@ class CaseResult(unittest.TextTestResult):
             print(f"重复的用例 ID {test.id()}", file=sys.stderr)
         self.started.add(test.id())
         try:
-            source = Path(inspect.getsourcefile(test.__class__)).resolve()
-            self.files[test.id()] = source.relative_to(Path.cwd()).as_posix()
+            # GetTempPath on Windows can return the 8.3 spelling of the
+            # working directory. Compare only canonical absolute paths.
+            root = Path.cwd().resolve(strict=True)
+            source = Path(inspect.getsourcefile(test.__class__)).resolve(strict=True)
+            self.files[test.id()] = source.relative_to(root).as_posix()
         except (TypeError, OSError, ValueError):
             pass
 

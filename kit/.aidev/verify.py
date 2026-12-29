@@ -352,6 +352,53 @@ def _red(c, p, files, frozen=None):
     return sorted(failed), results
 
 
+def check_line_endings(paths):
+    """Keep frozen byte evidence reproducible when Git would clean CRLF to LF."""
+    # Limit --eol to actual input paths. Avoid reading an entire large worktree,
+    # and do not run user-defined Git clean filters to predict a conversion.
+    names = sorted(path for path in paths if file_at(Path.cwd(), path, missing=True))
+    if not names:
+        return
+    auto = git(
+        "config", "--default=false", "--get", "core.autocrlf"
+    ).strip().lower() not in (b"false", b"no", b"off", b"0")
+    for offset in range(0, len(names), 32):
+        rows = git(
+            "--literal-pathspecs",
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--eol",
+            "-z",
+            "--",
+            *names[offset : offset + 32],
+        )
+        for row in rows.decode("utf-8").split("\0"):
+            if not row:
+                continue
+            info, path = row.split("\t", 1)
+            fields = info.split()
+            if "w/crlf" not in fields and "w/mixed" not in fields:
+                continue
+            if "attr/-text" in fields:
+                continue
+            explicit = "attr/text" in fields or (
+                "attr/text=auto" not in fields
+                and any(x.startswith("eol=") for x in fields)
+            )
+            # Existing CRLF blobs are preserved by Git's auto mode.
+            converts = explicit or (
+                (auto or "attr/text=auto" in fields)
+                and "i/crlf" not in fields
+                and "i/mixed" not in fields
+            )
+            require(
+                not converts,
+                f"Git 可能把 CRLF 转换为 LF，导致证据与提交不一致。请先按项目换行策略核对并重新验证 {path}",
+            )
+
+
 def freeze(c, p):
     """Capture exact test/fixture bytes by digest and prove the overlay detects the old behavior."""
     files = _criteria(c, p)
@@ -364,6 +411,7 @@ def freeze(c, p):
     }
     if p["kind"] == "docs":
         return dict(proof, mode="documentation")
+    check_line_endings(files)
     bodies = {path: file_at(Path.cwd(), path).read_bytes() for path in files}
     start = {path: hashlib.sha256(body).hexdigest() for path, body in bodies.items()}
     failed, results = _red(c, p, files, bodies)
@@ -649,6 +697,7 @@ def architecture(c, p, record):
         if path and not path.startswith(DERIVED + (".aidev/local/",))
     }
     require(changed, "没有可验证的业务差异")
+    check_line_endings(changed)
     specs = set(p.get("specs", []))
     require(
         all(checked(path).endswith(".md") for path in specs),

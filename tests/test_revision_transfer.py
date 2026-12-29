@@ -1,6 +1,8 @@
 """Local V6 release migration exercises. Use the exact original ZIP when available."""
 
 import hashlib
+import os
+import subprocess
 import json
 import shutil
 import sys
@@ -257,8 +259,29 @@ install.write_one=stop
 from argparse import Namespace
 upgrade.upgrade(Namespace(directory=install.Path(sys.argv[2]),apply=True,rollback=False,dry_run=False,ci=True,private_skills=False,provider=None,target=None))
 """
-        self.q.call(
-            sys.executable, "-I", "-B", "-c", prog, self.q.dist, self.root, fail=True
+        # -I ignores PYTHONUTF8. Enable it explicitly to avoid a console
+        # encoding error before the first write on non-UTF-8 Windows hosts.
+        interrupted = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-X",
+                "utf8",
+                "-B",
+                "-c",
+                prog,
+                self.q.dist,
+                self.root,
+            ],
+            cwd=self.q.directory,
+            env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+        )
+        self.assertEqual(
+            interrupted.returncode, 75, interrupted.stdout + interrupted.stderr
         )
         self.assertTrue(self.journal.exists())
         self.assertTrue(self.q.git("status", "--porcelain"))

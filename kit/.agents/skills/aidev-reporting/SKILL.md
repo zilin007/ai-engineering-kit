@@ -18,3 +18,7 @@ description: "向用户报告验收、交付、合入和巡检结果，按版本
 定期巡检或查询保留要求时读取 `flow reports` 的 active、archived 以及 log_review.due。项目配置 archive_days 默认 180，log_review_days 默认 30。逾期日志按实际证据保留与组织规则处理，先核实已有可复验记录，禁止仅按日期删除。未决争议、事故调查或另有保留要求时，在授权内执行 `flow report-hold`，输入 rid、hold 布尔值、source 与 reason。解除也必须说明来源与理由，回读 history。报告及 Git 历史保持原样。
 
 反馈可提供 criteria 数组关联原报告的具体判据。核实一致性后逐项 triage 和 resolve。纠正工作用 link-correction 关联每项已专门复验的问题，再关闭，原问题仅在目标实际通过后结清。主线效力变化有独立 integration 报告，版本不替换原交付。
+
+## 已有 GitLab MR 时收到阻断意见
+
+每项阻断先在项目内登记并停止合入。若已获外发授权，核实目标项目强制解决全部讨论，查重复后将每个问题关联到可解决且未解决的讨论或受信强制检查，并回读实际状态。普通留言、撤回批准及旧绿灯都不能证明平台已阻断。没有权限或无法验证时向用户报告仍可能合入的风险。仅在取得复验证据及授权后解决对应讨论，最后回读其余问题、目标和头提交。误合入立即进入纠正流程。核实项目策略是否启用 `only_allow_merge_if_all_discussions_are_resolved`。

@@ -214,6 +214,44 @@ class TestInstall(unittest.TestCase):
             self.assertEqual(json.loads(result)["phase"], "unborn")
             self.call(*runner, command, "no-such-action", cwd=target, fail=True)
 
+    def test_V28_powershell_pipeline_and_redirected_utf8(self):
+        pwsh = shutil.which("pwsh") or shutil.which("powershell")
+        if not pwsh:
+            self.skipTest("环境未提供 PowerShell")
+        self.installer()
+        runner = [pwsh, "-NoProfile", "-NonInteractive"]
+        flow = ["./.aidev/flow.ps1", "cycle", "--input", "-"]
+        command = (
+            "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); "
+            "$env:KIT_TEST_JSON -split [Environment]::NewLine | & "
+            + " ".join(flow)
+            + "; exit $LASTEXITCODE"
+        )
+        for pipeline in (True, False):
+            for raw, expected in (
+                ('{\r\n  "intent": "consult"\r\n}', 0),
+                ('{"测试": 1, "测试": 2}', 1),
+            ):
+                with self.subTest(pipeline=pipeline, expected=expected):
+                    proc = subprocess.run(
+                        runner
+                        + (["-Command", command] if pipeline else ["-File", *flow]),
+                        cwd=self.repo,
+                        env=dict(os.environ, KIT_TEST_JSON=raw),
+                        input=b"" if pipeline else raw.encode("utf-8"),
+                        capture_output=True,
+                        timeout=30,
+                    )
+                    self.assertEqual(
+                        proc.returncode, expected, (proc.stdout, proc.stderr)
+                    )
+                    data = json.loads(proc.stdout)
+                    if expected:
+                        self.assertIn("重复字段 测试", data["error"])
+                    else:
+                        self.assertEqual(data["action"], "answer")
+                        self.assertEqual(data["intent"], "consult")
+
     def test_V28_real_lock_abort_and_recovery(self):
         self.installer()
         worker = "import sys;sys.path.insert(0,'.aidev');import common\nwith common.mutex():\n print('locked',flush=True); sys.stdin.readline()"

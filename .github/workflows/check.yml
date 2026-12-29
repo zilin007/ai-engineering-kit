@@ -25,8 +25,28 @@ jobs:
         include:
           - os: ubuntu-24.04
             label: Linux Shell
+            shard: all
           - os: windows-2025
-            label: Windows PowerShell
+            label: Windows self-install
+            shard: self
+          - os: windows-2025
+            label: Windows tests 1 of 6
+            shard: "0"
+          - os: windows-2025
+            label: Windows tests 2 of 6
+            shard: "1"
+          - os: windows-2025
+            label: Windows tests 3 of 6
+            shard: "2"
+          - os: windows-2025
+            label: Windows tests 4 of 6
+            shard: "3"
+          - os: windows-2025
+            label: Windows tests 5 of 6
+            shard: "4"
+          - os: windows-2025
+            label: Windows tests 6 of 6
+            shard: "5"
     env:
       PYTHONUTF8: "1"
       PYTHONDONTWRITEBYTECODE: "1"
@@ -39,6 +59,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
@@ -56,12 +77,28 @@ jobs:
           node --version
       # Read both native streams as UTF-8 bytes. Converting unittest's stderr
       # to PowerShell error objects can alter empty lines and the final status.
-      - name: Run the full suite and reject empty or skipped tests
+      - name: Run assigned tests and reject empty, missing or skipped cases
+        if: matrix.shard != 'self'
+        env:
+          SHARD: ${{ matrix.shard }}
         shell: python
         run: |
-          import os, re, subprocess, sys
+          import os, re, subprocess, sys, unittest
+          def ids(suite):
+              for test in suite:
+                  if isinstance(test, unittest.TestSuite):
+                      yield from ids(test)
+                  else:
+                      yield test.id()
+          suite = unittest.defaultTestLoader.discover("tests")
+          expected = sorted(ids(suite))
+          shard = os.environ["SHARD"]
           command = (["pwsh", "-NoProfile", "-File", "./test.ps1"]
                      if sys.platform == "win32" else ["sh", "test.sh"])
+          if shard != "all":
+              expected = expected[int(shard)::6]
+              for case in expected:
+                  command += ["-k", case]
           print("Running", *command, flush=True)
           lines = []
           with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -75,6 +112,10 @@ jobs:
           summary = re.search(r"^Ran ([1-9]\d*) tests? in [\d.]+s\s+OK\s*\Z", log, re.M)
           if not summary:
               raise SystemExit("Expected a complete, non-empty unittest run with no skipped tests")
+          completed = sorted(
+                             re.findall(r"^test_\w+ \(([^)]+)\) \.\.\. ok$", log, re.M))
+          if completed != expected:
+              raise SystemExit("Unexpected test selection: " + str(set(completed) ^ set(expected)))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               print(f"{os.environ['RUNNER_OS']} · {summary[1]} tests passed · 0 skipped", file=out)
       - name: Replay GitHub and GitLab jobs on a local Git remote
@@ -82,5 +123,19 @@ jobs:
         shell: bash
         run: python -B tests/exercise_ci.py
       - name: Install the kit on a fresh checkout of its own sources
+        if: matrix.shard == 'all' || matrix.shard == 'self'
         shell: pwsh
         run: python -B tests/validate_self.py
+
+
+  complete:
+    name: Windows PowerShell
+    runs-on: ubuntu-24.04
+    needs: regression
+    if: always()
+    permissions: {}
+    steps:
+      - name: Require every native test partition and both self-installs
+        env:
+          OUTCOME: ${{ needs.regression.result }}
+        run: test "$OUTCOME" = success

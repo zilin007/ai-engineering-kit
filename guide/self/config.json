@@ -3,6 +3,7 @@
     "github": {
       "url": "https://github.com",
       "repo": "zilin007/ai-engineering-kit",
+      "workflow": "check.yml",
       "reviewers": []
     }
   },

@@ -19,7 +19,13 @@ try {
             & $cmd.Source @prefix -c 'import sys; sys.exit(sys.version_info < (3, 10))' *> $null
             if ($LASTEXITCODE -ne 0) { continue }
         } catch { continue }
-        & $cmd.Source @prefix -X utf8 @args
+        # PowerShell pipeline input lives in $input. Leave the OS stdin handle
+        # untouched for direct calls, including redirection into pwsh -File.
+        if ($MyInvocation.ExpectingInput) {
+            $input | & $cmd.Source @prefix -X utf8 @args
+        } else {
+            & $cmd.Source @prefix -X utf8 @args
+        }
         exit $LASTEXITCODE
     }
     [Console]::Error.WriteLine('Python 3.10+ is required. Check PATH or activate a virtual environment.')

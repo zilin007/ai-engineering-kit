@@ -29,13 +29,17 @@
 - **项目资料**在 `.aidev/` 独立演进。`.aidev/flow.py`、Shell 和 PowerShell 入口继续可用。升级需要审查受信规则及兼容入口，项目设计和规范保留已有内容。
 - **接续记录**保存在单独的 `aidev-meta` 引用。跨机交接时还要同步实际任务分支，核实 `shared_verified` 后交接。只保存在本机的代码不会自动传到另一台机器。
 
+## 每个文件由谁维护
+
+[逐文件责任表](kit/.aidev/FILES.md)列明 59 个默认安装文件与 30 类条件、动态、协调、临时及组织侧资料。可选 CI 已计入条件项。接入后由当前 Agent 核对 [18 条开发、测试和验收要求](guide/checks.md#如何逐项管理工程资料)，结合团队约束配置实际检查和必需复核项。通过本地基线仍须另行确认企业权限、平台保护、发布与留存要求。
+
 ## 工程资料
 
 | 想了解的内容 | 对应文档 |
 |---|---|
 | 新老项目接入、冲突及回退 | [接入](BOOTSTRAP.md) · [已有安装迁移](guide/migration.md) |
 | 目录、初始化和持续维护 | [资料责任表](kit/.aidev/FILES.md) · [工程流程](guide/engineering.md) |
-| 测试和验收 | [质量契约](guide/checks.md) · [42 项验收要求](guide/acceptance.csv) |
+| 测试和验收 | [质量契约](guide/checks.md) · [49 项验收要求](guide/acceptance.csv) |
 | 权限和集成 | [Git、GitHub、GitLab](guide/platforms.md) · [定时和知识库](guide/maintenance.md) |
 | 脚手架自身开发 | [仓库协作规则](AGENTS.md) · [验证流程](guide/self-check.md) |
 

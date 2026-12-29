@@ -92,6 +92,15 @@ def prepare(dest, window=None):
     ):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(template / name, root / name)
+    # Exercise real project supplements while retaining all mandatory package clauses.
+    for name, rule in {
+        "development": "安装与迁移遵守离线边界。检查运行时与模板须同时覆盖两种技能根。按模块契约复核 DEV-01、DEV-06 的位置与影响。",
+        "testing": "按 guide/self-check.md 在 Linux Shell、原生 Windows PowerShell 核对同一用例集。workflow、hosting 是接入基线的两个检查，完整回归另查 CI。",
+        "acceptance": "按 guide/acceptance.csv 对照实际提交、拒绝路径和未覆盖环境。hosting 只验证审批接口契约，独立审批以平台回读为准。",
+    }.items():
+        path = root / "standards" / (name + ".md")
+        with path.open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write("\n## 本仓库约束\n\n" + rule + "\n")
     cfg = json.loads((root / "project.json").read_bytes())
     patch = json.loads((template / "config.json").read_bytes())
     cfg["hosts"].update(patch.pop("hosts"))
@@ -138,6 +147,13 @@ def prepare(dest, window=None):
         or audit.get("actions") != 63
         or audit.get("lifecycles") != ["change", "maintenance", "project"]
         or audit.get("history_issues")
+        or audit["governance"]["installed"] != 59
+        or len(audit["governance"]["controls"]) != 18
+        or audit["governance"]["controls"]["TST-04"]["checks"]
+        != ["workflow", "hosting"]
+        or not audit["governance"]["controls"]["DEV-01"]["review_required"]
+        or audit["governance"]["unchanged_templates"]
+        or "self_review" not in audit["governance"]["external_gaps"]
         or git("status", "--porcelain")
         or git("remote")
     ):

@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import guard
+import governance
 import reports
 import verify
 from common import (
@@ -361,6 +362,7 @@ def ci(c, m, base):
         p = load(A / "changes" / key / "plan.json")
         w = m["work"][p["id"]]
         p = match_delivery(m, w)
+        governance.validate_review(c, w, w["review"].get("controls", {}))
         require(p["base"] == base, "目标已改变，应先更新基线并复核")
         jobs.append((w, p))
     # Revalidate each approved input and the union of actual changes.

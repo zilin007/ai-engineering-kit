@@ -301,6 +301,38 @@ def settings(root, new, args, previous=None):
     return provider, target, skills
 
 
+def check_inventory(files, package):
+    """Never promote a stray distribution file into a managed project."""
+    doc = files.get(".aidev/FILES.md", b"").decode("utf-8-sig")
+    begin, end = ("<!-- aidev:inventory:" + k + " -->" for k in ("begin", "end"))
+    check(
+        doc.count(begin) == doc.count(end) == 1 and doc.index(begin) < doc.index(end),
+        "缺失或重复的文件责任表 .aidev/FILES.md",
+    )
+    names = set()
+    for row in doc.split(begin)[1].split(end)[0].splitlines():
+        if not row.startswith("| `"):
+            continue
+        cells = [cell.strip() for cell in row[1:-1].split("|")]
+        check(
+            row.endswith("|")
+            and len(cells) == 5
+            and all(cells)
+            and re.fullmatch(r"`[^`]+`", cells[0]),
+            "文件责任、建立、复核或退出条件不完整 " + row[:90],
+        )
+        name = cells[0][1:-1]
+        if name.startswith("S/"):
+            name = package + name[2:]
+        check(name not in names, "重复文件职责 " + name)
+        names.add(name)
+    check(
+        names == files.keys(),
+        "发行包和责任表不一致，整批取消 " + "、".join(sorted(names ^ files.keys())),
+    )
+    check(all(body.strip() for body in files.values()), "不得安装空白托管文件")
+
+
 def kit_files(root, args, provider, target, skills, installed=None, *, migrating=False):
     base = DIST / "kit"
     check(not linked(base), "发行包目录不得为链接")
@@ -309,7 +341,6 @@ def kit_files(root, args, provider, target, skills, installed=None, *, migrating
         if (
             set(f.relative_to(base).parts)
             & {"__pycache__", ".git", ".ruff_cache", ".pytest_cache"}
-            or f.is_relative_to(base / ".aidev/local")
             or f.suffix in (".pyc", ".pyo")
             or f.name in (".DS_Store", "Thumbs.db")
         ):
@@ -359,6 +390,7 @@ def kit_files(root, args, provider, target, skills, installed=None, *, migrating
             for name in (
                 "flow.py",
                 "dispatcher.py",
+                "governance.py",
                 "common.py",
                 "engine.py",
                 "care.py",
@@ -392,6 +424,7 @@ def kit_files(root, args, provider, target, skills, installed=None, *, migrating
         },
         "工程规程不完整或缺少对应动作",
     )
+    check_inventory(result, package)
     cfg = decode(result[PROJECT])
     if installed and not migrating:
         check(
@@ -487,6 +520,21 @@ def install(args):
     conflicts = []
     for name, data in files.items():
         before = read(root, name)
+        if (
+            before is None
+            and installed
+            and installed.get("ready")
+            and name.startswith(
+                (
+                    ".aidev/architecture/",
+                    ".aidev/standards/",
+                    ".aidev/product.md",
+                    ".aidev/policy/",
+                )
+            )
+        ):
+            conflicts.append(name + " 已缺失，请从审核过的提交恢复，不能用初始模板替代")
+            continue
         if before is not None and normalized(before) != normalized(data):
             if name in ENTRY:
                 data = extend_entry(name, before, data)

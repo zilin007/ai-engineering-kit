@@ -3,6 +3,7 @@
 from pathlib import Path
 import care
 import engine
+import governance
 import reports
 from common import (
     branch,
@@ -32,6 +33,7 @@ def instructions(c, book, action):
         lifecycle=rule["lifecycle"],
         executor=rule["executor"],
         references=refs,
+        standards=governance.for_action(action),
         instructions="\n\n".join(sections),
     )
 
@@ -351,6 +353,9 @@ def execute(api, c, book, key, user, params):
             and work
         ):
             attachment["criteria"] = work.get("frozen", {}).get("criteria", [])
+        if action == "review":
+            attachment["required_reviews"] = c.get("standard_reviews", [])
+            attachment["candidate_paths"] = work["architecture"]["paths"]
         if action == "accept":
             attachment["observations"] = [
                 dict(

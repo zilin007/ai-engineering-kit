@@ -197,6 +197,9 @@ class CareClient(unittest.TestCase):
         self.git("merge", "--ff-only", proposal["branch"])
         self.assertEqual(self.flow("status")["maintenance"]["action"], "care-reconcile")
         self.assertEqual(self.flow("care-reconcile")["landed"], [proposal["run"]])
+        audit = self.flow("audit", {"files": True})
+        self.assertTrue(audit["ready"], audit)
+        self.assertIn(card_path, audit["governance"]["files"])
         self.assertEqual(
             self.flow("care-search", {"query": "票据身份校验"})["hits"][0]["path"],
             card_path,

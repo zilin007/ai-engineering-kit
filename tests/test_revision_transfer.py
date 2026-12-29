@@ -109,6 +109,12 @@ class TransferFixture(unittest.TestCase):
                 if path != selected.get(provider):
                     continue
                 src = f"providers/{provider}.yml"
+            elif path == ".aidev/policy/maintenance.json":
+                # Project-owned settings are preserved and validated at baseline.
+                raw = (
+                    DIST
+                    / "kit/.agents/skills/aidev-sop/assets/templates/policy/maintenance.json"
+                ).read_bytes()
             elif path == ".aidev/.gitignore":
                 raw = b"/local/\n"
             elif path == ".aidev/.gitattributes":

@@ -283,7 +283,10 @@ def migration(root, args, head):
             data = upgrade_entry(name, old, data, index)
         elif name != PROJECT and old is not None and not stock(index, name, old):
             if name.startswith(personal):
-                print("保留项目定制", name)
+                if name.startswith(".aidev/standards/"):
+                    print("保留定制规范，重新建立基线前逐条合并受审模板", name)
+                else:
+                    print("保留项目定制", name)
                 continue
             if normalized(old) != normalized(data):
                 conflicts.add(name)
@@ -437,6 +440,35 @@ def replace_entry(name, old, new, index, tag):
     return prefix + normalized(new).rstrip(b"\n").replace(b"\n", nl) + suffix
 
 
+def git_index(root, skills):
+    """Select exactly one source tree. Never mix trust anchors across Git revisions."""
+    manifest = decode(read(DIST, "upgrade-git.json"))
+    package = skills + "/aidev-sop/"
+    if not any(
+        read(root, package + name) is not None
+        for name in (
+            "scripts/engine.py",
+            "scripts/flow.py",
+            "assets/templates/project.json",
+        )
+    ):
+        return manifest["source_commit"], manifest["files"]
+    release = manifest["single_skill"]
+    hashes = release["files"].copy()
+    if skills == PRIVATE:
+        hashes.update(release["private"])
+    index = {}
+    templates = package + "assets/templates/"
+    for path, digest in hashes.items():
+        name = path.replace(NATIVE + "/", skills + "/", 1)
+        index[name] = [digest]
+        # The first unified installer copied these templates to project-owned
+        # paths. Changed project copies require a review, never a blind overwrite.
+        if name.startswith(templates):
+            index[".aidev/" + name.removeprefix(templates)] = [digest]
+    return release["source_commit"], index
+
+
 def revision(root, args, head, cfg, refs):
     """Upgrade only known, unmodified distribution files. Keep all live project facts."""
     git_source = cfg.get("source") == "git" and "release" not in cfg
@@ -449,9 +481,8 @@ def revision(root, args, head, cfg, refs):
     provider, target, skills = settings(root, False, args, cfg)
     check_work(root, cfg, refs, args.apply)
     if git_source:
-        manifest = decode(read(DIST, "upgrade-git.json"))
-        index = manifest["files"]
-        print("按受审 Git 来源核对旧组件", manifest["source_commit"])
+        source, index = git_index(root, skills)
+        print("按受审 Git 来源核对旧组件", source)
         tag = b"managed"
     else:
         index = decode(read(DIST, "upgrade-v6.json"))
@@ -493,20 +524,38 @@ def revision(root, args, head, cfg, refs):
             data = replace_entry(name, old, data, index, tag)
         elif name == PROJECT:
             check(decode(old) == cfg, "项目配置已变动")
-        elif name.startswith(personal) and old is not None:
-            print("保留项目资料", name)
-            continue
         elif old is None:
-            if name in index and name not in CI and not name.startswith(personal):
+            if name in index and name not in CI:
                 conflicts.add(name + " (缺失)")
                 continue
+        elif name.startswith(".aidev/standards/"):
+            if not stock(index, name, old):
+                print("保留定制规范，重新建立基线前逐条合并受审模板", name)
+                continue
+        elif name.startswith(personal):
+            print("保留项目资料", name)
+            continue
         elif not stock(index, name, old) and (name in index or old != data):
             conflicts.add(name)
             continue
         stage(plan, name, old, data)
-    # Retire only tracked, recognized old components in the configured root.
-    # A private installation may coexist with unrelated native skills.
-    retired = []
+    # A distribution omission is not a retirement decision. Only the historical
+    # move from 13 Skills retired files. Keep unrelated native/private Skills.
+    legacy = ".aidev/engine.py" in index
+    moved = {
+        ".aidev/" + component + ".py"
+        for component in (
+            "care",
+            "checks_run",
+            "common",
+            "dispatcher",
+            "engine",
+            "gates",
+            "reports",
+            "tools/knowledge",
+            "verify",
+        )
+    }
     for name in sorted(index.keys() - files.keys() - CI):
         if name.startswith(personal):
             continue
@@ -514,17 +563,19 @@ def revision(root, args, head, cfg, refs):
             skills + "/"
         ):
             continue
+        former_skill = (
+            name.startswith(skills + "/aidev-")
+            and not name.startswith(skills + "/aidev-sop/")
+            and name.endswith("/SKILL.md")
+        )
+        if not legacy or not (name in moved or former_skill):
+            conflicts.add(name + " (发行包缺失，未授权退役)")
+            continue
         old = read(root, name)
         if old is None or not stock(index, name, old):
             conflicts.add(name)
             continue
-        retired.append(name)
         stage(plan, name, old, None)
-    if retired:
-        tracked = set(git(root, "ls-files", "-z", "--", *retired).split("\0"))
-        conflicts.update(
-            name + " (未纳入 Git)" for name in retired if name not in tracked
-        )
     base = ".aidev/baseline.json"
     before = read(root, base)
     if before is not None:
@@ -671,6 +722,11 @@ def upgrade(args):
         plan = revision(root, args, head, cfg, refs)
     else:
         plan = migration(root, args, head)
+    changed = [name for name, (before, _) in plan.items() if before is not None]
+    if changed:
+        tracked = set(git(root, "ls-files", "-z", "--", *changed).split("\0"))
+        missing = sorted(set(changed) - tracked)
+        check(not missing, "尚未纳入 Git，拒绝覆盖或退役 " + "、".join(missing))
     if not args.apply:
         print("仅预览，未修改文件。请在独立迁移分支核对差异。")
         return

@@ -6,7 +6,7 @@
 
 根目录的安装器从 kit/ 读取唯一的 aidev-sop 包和客户端入口，从 providers/ 选择 CI 接入文件。目标项目获得自己的身份与配置。维护本仓库时使用根目录已接入的入口，不用 kit/ 中的空白配置操作本仓库。刷新根部工具需在独立治理变更中检查差量、保留项目资料并重新验证基线。不要手改两份副本解决同一个产品缺陷。
 
-Shell 和 PowerShell 包装同一 Python 标准库内核。Agent 从项目指令进入主 Skill，调用 flow.py 的 cycle。dispatcher 根据当前事实返回动作、适用规程、提交票据及必要待办，engine 核对方案、认领与阶段证据，verify 在隔离副本执行项目检查，gates 核查交付及合入，care 和 reports 维护来源、意见与报告。
+Shell 和 PowerShell 包装同一 Python 标准库内核。Agent 从项目指令进入主 Skill，调用 flow.py 的 cycle。governance 校验托管路径、工程标准和逐条复核要求，dispatcher 根据当前事实返回动作、适用规程、提交票据及必要待办，engine 核对方案、认领与阶段证据，verify 在隔离副本执行项目检查，gates 核查交付及合入，care 和 reports 维护来源、意见与报告。
 
 ## 一个入口管理三个生命周期
 

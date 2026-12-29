@@ -53,7 +53,11 @@ def prepare(dest, window=None):
             json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
 
-    git("init", "-q", "-b", "main")
+    # A SHA-256 source cannot be fetched into a default SHA-1 repository.
+    fmt = git("-C", str(ROOT), "rev-parse", "--show-object-format")
+    if fmt not in ("sha1", "sha256"):
+        raise RuntimeError("无法确定来源 Git 对象格式")
+    git("init", "-q", "-b", "main", f"--object-format={fmt}")
     git("config", "user.name", "Local kit check")
     git("config", "user.email", "fixture@invalid.test")
     git("config", "core.autocrlf", "false")
@@ -120,6 +124,7 @@ def prepare(dest, window=None):
     print(
         json.dumps(
             dict(
+                object_format=fmt,
                 source=base,
                 target=git("rev-parse", "HEAD"),
                 job=flow("care-schedule"),

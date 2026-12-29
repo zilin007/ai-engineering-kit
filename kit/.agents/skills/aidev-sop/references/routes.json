@@ -1,0 +1,352 @@
+{
+  "schema": 6,
+  "routes": [
+    {
+      "priority": 10,
+      "when": "consult",
+      "skill": "aidev-sop",
+      "action": "answer",
+      "evidence": "只读核对并答复，禁止写入或补跑",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "新的授权请求"
+    },
+    {
+      "priority": 20,
+      "when": "unborn",
+      "skill": "aidev-bootstrap",
+      "action": "first-commit",
+      "evidence": "先按人确认的设计建立最小可执行路径并经授权首存，再 baseline",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "首次保存并重读"
+    },
+    {
+      "priority": 30,
+      "when": "bootstrap",
+      "skill": "aidev-bootstrap",
+      "action": "baseline",
+      "evidence": "按项目配置核验初始基线，提交受信配置和基线",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "基线生效"
+    },
+    {
+      "priority": 40,
+      "when": "choose",
+      "skill": "aidev-resume",
+      "action": "select",
+      "evidence": "根据主仓、分支和指派唯一定位，不猜测",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "核实唯一对象"
+    },
+    {
+      "priority": 50,
+      "when": "recover",
+      "skill": "aidev-resume",
+      "action": "recover",
+      "evidence": "核对未完成写入、缺失对象或版本分歧，安全恢复",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 60,
+      "when": "cancelled",
+      "skill": "aidev-resume",
+      "action": "stop",
+      "evidence": "不自动重开，等待明确指令",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "明确重开"
+    },
+    {
+      "priority": 70,
+      "when": "pause",
+      "skill": "aidev-resume",
+      "action": "unblock",
+      "evidence": "只在原阻塞已解除且有相应授权后解除",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "满足原解除条件"
+    },
+    {
+      "priority": 80,
+      "when": "correct",
+      "skill": "aidev-proposal",
+      "action": "correction",
+      "evidence": "已合入的问题单独建纠正任务，保留原交付",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 90,
+      "when": "integrate",
+      "skill": "aidev-delivery",
+      "action": "integrate",
+      "evidence": "核实目标分支、交付身份和原判据真实行为",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 95,
+      "when": "unverified",
+      "skill": "aidev-delivery",
+      "action": "wait-evidence",
+      "evidence": "当前目标未核实，核查缺口，获得新证据后再 integrate，禁止重复交付",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "目标变化或补足证据"
+    },
+    {
+      "priority": 100,
+      "when": "report",
+      "skill": "aidev-reporting",
+      "action": "report",
+      "evidence": "取回当前版本并汇报，不替人签收",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "有授权的宿主展示或渠道回读"
+    },
+    {
+      "priority": 110,
+      "when": "settled",
+      "skill": "aidev-sop",
+      "action": "stop",
+      "evidence": "已处理该事件，按待办安排收束",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "反馈、主线变化或到期巡检"
+    },
+    {
+      "priority": 120,
+      "when": "waiting",
+      "skill": "aidev-delivery",
+      "action": "wait-target",
+      "evidence": "核实本轮交付，待合入事件或新的反馈",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "权威目标变化"
+    },
+    {
+      "priority": 130,
+      "when": "restore",
+      "skill": "aidev-resume",
+      "action": "restore",
+      "evidence": "恢复到正确分支。若当前现场有无关内容，先隔离",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 140,
+      "when": "claim",
+      "skill": "aidev-resume",
+      "action": "claim",
+      "evidence": "核对认领代次和写权，切换持有人不修改计划",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 150,
+      "when": "feedback",
+      "skill": "aidev-reporting",
+      "action": "triage",
+      "evidence": "逐项处理新阻断。可修复但未复验不得放行",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 160,
+      "when": "draft",
+      "skill": "aidev-proposal",
+      "action": "propose",
+      "evidence": "补齐完整方案、判据、任务与回退，冻结具体版本",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 170,
+      "when": "design",
+      "skill": "aidev-design",
+      "action": "design",
+      "evidence": "核对设计增量与影响，形成待确认差量",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 180,
+      "when": "approval",
+      "skill": "aidev-proposal",
+      "action": "approve",
+      "evidence": "展示冻结的人的决定内容，等待真实版本批准",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "针对所示方案的明确决定"
+    },
+    {
+      "priority": 190,
+      "when": "red",
+      "skill": "aidev-implement",
+      "action": "red",
+      "evidence": "固化反例并在旧树证明，已有用例可复用",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 200,
+      "when": "work",
+      "skill": "aidev-implement",
+      "action": "implement",
+      "evidence": "逐任务完成最小改动，更新资料并记录实际证据",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 210,
+      "when": "architecture",
+      "skill": "aidev-architecture-review",
+      "action": "architecture",
+      "evidence": "逐项核实差异与消费者，绑定当前候选",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 220,
+      "when": "checks",
+      "skill": "aidev-quality-check",
+      "action": "verify",
+      "evidence": "隔离重跑原反例、质量和回归检查",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 230,
+      "when": "resolve",
+      "skill": "aidev-reporting",
+      "action": "resolve",
+      "evidence": "按问题提交修复和复验依据或有效撤销，逐条处理",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 240,
+      "when": "review",
+      "skill": "aidev-code-review",
+      "action": "review",
+      "evidence": "复核同一候选及先前意见，明确当前身份等级",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 250,
+      "when": "acceptance",
+      "skill": "aidev-delivery",
+      "action": "accept",
+      "evidence": "逐判据核对真实结果及冲突，拒绝默认成功",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 260,
+      "when": "delivery",
+      "skill": "aidev-delivery",
+      "action": "close",
+      "evidence": "复核全链，形成不可覆盖的交付记录和报告",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 270,
+      "when": "idle",
+      "skill": "aidev-resume",
+      "action": "discover",
+      "evidence": "无在途工作。按新意图或到期事件分流",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "用户意图或维护事件"
+    }
+  ],
+  "events": {
+    "audit": "aidev-sop",
+    "status": "aidev-sop",
+    "advance": "aidev-sop",
+    "refresh": "aidev-resume",
+    "release": "aidev-resume",
+    "checkpoint": "aidev-resume",
+    "sync": "aidev-resume",
+    "pause": "aidev-resume",
+    "cancel": "aidev-resume",
+    "reopen": "aidev-resume",
+    "new": "aidev-proposal",
+    "feedback": "aidev-reporting",
+    "receipt": "aidev-reporting",
+    "send-intent": "aidev-reporting",
+    "send-result": "aidev-reporting",
+    "reports": "aidev-reporting",
+    "report-hold": "aidev-reporting",
+    "ci": "aidev-delivery",
+    "care-schedule": "aidev-scheduler",
+    "care-register": "aidev-scheduler",
+    "care-status": "aidev-scheduler",
+    "care-fail": "aidev-scheduler",
+    "care-scan": "aidev-maintenance",
+    "care-finish": "aidev-maintenance",
+    "care-publish": "aidev-maintenance",
+    "care-reconcile": "aidev-maintenance",
+    "care-search": "aidev-maintenance",
+    "care-graph": "aidev-maintenance",
+    "care-audit": "aidev-maintenance",
+    "care-index": "aidev-maintenance",
+    "resolve-comment": "aidev-reporting",
+    "link-correction": "aidev-reporting",
+    "rebase-plan": "aidev-resume",
+    "cycle": "aidev-sop",
+    "renew": "aidev-resume",
+    "recover-new": "aidev-resume"
+  },
+  "autonomous": [
+    "verify",
+    "close"
+  ],
+  "cycle": {
+    "automatic": [
+      "restore",
+      "claim",
+      "verify",
+      "close",
+      "integrate",
+      "care-scan",
+      "care-reconcile",
+      "propose",
+      "recover-new"
+    ],
+    "stops": [
+      "answer",
+      "stop",
+      "wait-target",
+      "wait-evidence",
+      "approve",
+      "select",
+      "unblock",
+      "report",
+      "discover"
+    ],
+    "limit": 32
+  }
+}

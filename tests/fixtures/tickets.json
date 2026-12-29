@@ -1,0 +1,38 @@
+[
+  {
+    "name": "alpha",
+    "main": {
+      "source": "def fetch(owner, viewer):\n    return \"ticket\"\n"
+    },
+    "HEAD": {
+      "source": "def fetch(owner, viewer):\n    if not (\n        isinstance(owner, str)\n        and isinstance(viewer, str)\n        and owner\n        and owner == viewer\n    ):\n        raise PermissionError(\"Ticket access denied\")\n    return \"ticket\"\n"
+    }
+  },
+  {
+    "name": "beta",
+    "main": {
+      "source": "def fetch(owner, viewer):\n    return \"ticket\"\n"
+    },
+    "HEAD": {
+      "source": "def fetch(owner, viewer):\n    if viewer != owner:\n        raise PermissionError(\"Only the owner can read this ticket\")\n    return \"ticket\"\n"
+    }
+  },
+  {
+    "name": "gamma",
+    "main": {
+      "source": "def fetch(owner, viewer):\n    return \"ticket\"\n"
+    },
+    "HEAD": {
+      "source": "def fetch(owner, viewer):\n    if viewer != owner:\n        raise PermissionError(\"Only the ticket owner can read this ticket.\")\n    return \"ticket\"\n"
+    }
+  },
+  {
+    "name": "handoff",
+    "main": {
+      "source": "def fetch(owner, viewer):\n    return \"ticket\"\n"
+    },
+    "HEAD": {
+      "source": "def fetch(owner, viewer):\n    if viewer != owner:\n        raise PermissionError(\"Only the owner can read this ticket\")\n    return \"ticket\"\n"
+    }
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "source": "git",
+  "schema": 6,
+  "project_id": "",
+  "ready": false,
+  "provider": "git",
+  "target": "main",
+  "skills": ".agents/skills",
+  "hosts": {
+    "github": {
+      "url": "https://github.com",
+      "repo": "",
+      "reviewers": []
+    },
+    "gitlab": {
+      "url": "https://gitlab.com",
+      "repo": "",
+      "reviewers": []
+    }
+  },
+  "timezone": "+08:00",
+  "review": "self",
+  "modules": {},
+  "boundaries": [],
+  "sensitive": [],
+  "checks": {},
+  "protected_tests": [
+    "tests/acceptance/*"
+  ],
+  "max_retries": 2,
+  "exceptions": [],
+  "coord_remote": "",
+  "lease_minutes": 120,
+  "archive_days": 180,
+  "log_review_days": 30,
+  "max_repairs": 3
+}

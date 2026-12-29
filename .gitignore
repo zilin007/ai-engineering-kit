@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.aidev/local/
+.env
+.env.*
+*.log
+*.zip
+.DS_Store
+Thumbs.db

@@ -1,0 +1,86 @@
+name: Kit checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: Linux Shell
+          - os: windows-2025
+            label: Windows PowerShell
+    env:
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      # Keep byte-sensitive fixtures intact, including clones in temporary directories.
+      - name: Preserve repository line endings on the hosted Windows runner
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Record platform and tools
+        shell: pwsh
+        run: |
+          [Environment]::OSVersion.VersionString
+          $PSVersionTable.PSVersion.ToString()
+          git --version
+          python --version
+          node --version
+      # Read both native streams as UTF-8 bytes. Converting unittest's stderr
+      # to PowerShell error objects can alter empty lines and the final status.
+      - name: Run the full suite and reject empty or skipped tests
+        shell: python
+        run: |
+          import os, re, subprocess, sys
+          command = (["pwsh", "-NoProfile", "-File", "./test.ps1"]
+                     if sys.platform == "win32" else ["sh", "test.sh"])
+          print("Running", *command, flush=True)
+          lines = []
+          with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding="utf-8", errors="replace") as child:
+              for line in child.stdout:
+                  print(line, end="", flush=True)
+                  lines.append(line)
+              if child.wait():
+                  raise SystemExit(child.returncode)
+          log = "".join(lines)
+          summary = re.search(r"^Ran ([1-9]\d*) tests? in [\d.]+s\s+OK\s*\Z", log, re.M)
+          if not summary:
+              raise SystemExit("Expected a complete, non-empty unittest run with no skipped tests")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              print(f"{os.environ['RUNNER_OS']} · {summary[1]} tests passed · 0 skipped", file=out)
+      - name: Replay GitHub and GitLab jobs on a local Git remote
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python -B tests/exercise_ci.py
+      - name: Install the kit on a fresh checkout of its own sources
+        shell: pwsh
+        run: python -B tests/validate_self.py

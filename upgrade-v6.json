@@ -1,0 +1,197 @@
+{
+  ".agents/skills/aidev-architecture-review/SKILL.md": [
+    "181a1eacc1e5b21a6d9cd7a35d42586dc89baa6198316644601e8c9bdd0eeab6"
+  ],
+  ".agents/skills/aidev-bootstrap/SKILL.md": [
+    "f9eca251d9fee04c521ac68ab34a2fa62616e0e71e7c9657c063d3c6de16a189"
+  ],
+  ".agents/skills/aidev-code-review/SKILL.md": [
+    "1a673bb2f79b5cdd1fd764172f67cff5bbb7cc377103e168652abf5d22b7a877"
+  ],
+  ".agents/skills/aidev-delivery/SKILL.md": [
+    "8e90436b75ba4e616474287c286352ffe91d9b67be180e8ab681da967b892a8c"
+  ],
+  ".agents/skills/aidev-design/SKILL.md": [
+    "4ae472f38d12b67fe4cb6aedf9f258034686345415dfed9d14aadea54f3ac93b"
+  ],
+  ".agents/skills/aidev-implement/SKILL.md": [
+    "c1752c3044e4b1221500f1026b4a2cb3bf5456fcc934b7646e3bbe6a52e1675e"
+  ],
+  ".agents/skills/aidev-maintenance/SKILL.md": [
+    "aa7bc7a9aa2e2dfe8cdc32e4a05b34afb4549f84c1aaf15bf03c928a20e72067"
+  ],
+  ".agents/skills/aidev-proposal/SKILL.md": [
+    "7e3dd868096c401d9b84f4830f294aaab83a39e079e4d76791d7099af93ced55"
+  ],
+  ".agents/skills/aidev-quality-check/SKILL.md": [
+    "68e6c1788911be5ea5097c7a36a171c2e7b5712a37e69d64fb9deedce6a3c921"
+  ],
+  ".agents/skills/aidev-reporting/SKILL.md": [
+    "b328067c4b2a53cc96c8dc7d9342a9961089972402d14c751a520f1fedf5bcae"
+  ],
+  ".agents/skills/aidev-resume/SKILL.md": [
+    "870012e6261ad3a1f591bc8c198111833f81451523a1f238c4feb120d06cc9fc"
+  ],
+  ".agents/skills/aidev-scheduler/SKILL.md": [
+    "a21d0c210a13722571575b8097f5ece3e4322972f4e96a48a5ae1dc649e6bd70"
+  ],
+  ".agents/skills/aidev-sop/SKILL.md": [
+    "17e48ee1cf490cbe4a32c43a8bedd6254d307af6770219acd9266832b44cf0f6"
+  ],
+  ".agents/skills/aidev-sop/references/routes.json": [
+    "65fbadcee991c6fb423394a75b876456d6072c55473c182564b8159750b7e414"
+  ],
+  ".aidev/.gitattributes": [
+    "349fa1bf37f19e329c27b0c47d1ab9939efc96e8cb52803adda0f3923a54eb3c"
+  ],
+  ".aidev/.gitignore": [
+    "4ea0bacd90e4ee269871c0d6bd0a13748e6d5a359293cddd7f0d43beaf4a2358"
+  ],
+  ".aidev/FILES.md": [
+    "bd279d9e727c59c8c17674fd38b7545973006d17ad26593547be6faa99ac5221",
+    "941380540ae2803b460b6b412c5dc2e40c76ea8e474c24a6a1097d128598644f"
+  ],
+  ".aidev/architecture/current.md": [
+    "b3ffd1d776018faec8279054f9802d80fb2a198edcb49a37e175bd95a1bf8058"
+  ],
+  ".aidev/architecture/modules.md": [
+    "2395aa8ab9e8034165d4b5140b8ab57b3fcd671a4196f1dd29c114121de155a4"
+  ],
+  ".aidev/care.py": [
+    "ebc438a40883b40676a7ed1d0b857b03ad11303bb275a97dd5d1e4603a1e5d40"
+  ],
+  ".aidev/checks_run.py": [
+    "64842b7cd91e7cbb5fc3c2f56fb7545bdaa8256b07a026bace189063553e03ca"
+  ],
+  ".aidev/common.py": [
+    "1235afa9751ca3e29bd5c2e2f13f7c6b5cd2478aaf63c56ff1d22d4d05fd61cf"
+  ],
+  ".aidev/engine.py": [
+    "4cf4a845d73372fa4cbd1318a8f374cabbd6c55b0d65c045d3c1bf13f1f21d26"
+  ],
+  ".aidev/flow.ps1": [
+    "c0619b7bb1fc31bf0857f69f42abd6e639ae34e2db8ec399060f7cc8ef7362b2"
+  ],
+  ".aidev/flow.py": [
+    "da2f9ba34cf34623f2dd380a3ff7653441534761d20b126a078c625968a2209f"
+  ],
+  ".aidev/flow.sh": [
+    "3eb0946d2fde8cabbc9acfd59ea1c5d82ba8f24060e5419673a27207b3014bd6"
+  ],
+  ".aidev/forge.py": [
+    "987a9d1f0088a20a655c5bcc80f4671a50ae9d077b9241c3c3aaf50984f758f7"
+  ],
+  ".aidev/gates.py": [
+    "9b8e702b65fc64659926c15ec3cfe9f585398559883ad41c2c635cd669e627ad"
+  ],
+  ".aidev/guard.py": [
+    "79fff435a50bd08865bd2e527a60de8c27849be6e259799b542431f71844d1c4"
+  ],
+  ".aidev/policy/maintenance.json": [
+    "e19fe6870139cd62280d7f592a432c60a9ff42f98d27b01b830651b38ae74fa1"
+  ],
+  ".aidev/product.md": [
+    "558169c3d04d8c53794d5d977e866feeab540cb6e047fad83a7d1daf220f7975"
+  ],
+  ".aidev/project.json": [
+    "9ecb70cb0e55c76d787feb7c2b4429337ab69d6f4d6ebc388cc293126daf1353",
+    "b40e39e085d52a79de2a298f8de604f9ce41cc7d4e50cb920623b345f2976c1e"
+  ],
+  ".aidev/reports.py": [
+    "8dad5e84ae2d3294284abb55c8d49258c928504fa97d0825f272f88fda8de09f"
+  ],
+  ".aidev/skills/aidev-architecture-review/SKILL.md": [
+    "181a1eacc1e5b21a6d9cd7a35d42586dc89baa6198316644601e8c9bdd0eeab6"
+  ],
+  ".aidev/skills/aidev-bootstrap/SKILL.md": [
+    "f9eca251d9fee04c521ac68ab34a2fa62616e0e71e7c9657c063d3c6de16a189"
+  ],
+  ".aidev/skills/aidev-code-review/SKILL.md": [
+    "1a673bb2f79b5cdd1fd764172f67cff5bbb7cc377103e168652abf5d22b7a877"
+  ],
+  ".aidev/skills/aidev-delivery/SKILL.md": [
+    "8e90436b75ba4e616474287c286352ffe91d9b67be180e8ab681da967b892a8c"
+  ],
+  ".aidev/skills/aidev-design/SKILL.md": [
+    "4ae472f38d12b67fe4cb6aedf9f258034686345415dfed9d14aadea54f3ac93b"
+  ],
+  ".aidev/skills/aidev-implement/SKILL.md": [
+    "c1752c3044e4b1221500f1026b4a2cb3bf5456fcc934b7646e3bbe6a52e1675e"
+  ],
+  ".aidev/skills/aidev-maintenance/SKILL.md": [
+    "aa7bc7a9aa2e2dfe8cdc32e4a05b34afb4549f84c1aaf15bf03c928a20e72067"
+  ],
+  ".aidev/skills/aidev-proposal/SKILL.md": [
+    "7e3dd868096c401d9b84f4830f294aaab83a39e079e4d76791d7099af93ced55"
+  ],
+  ".aidev/skills/aidev-quality-check/SKILL.md": [
+    "68e6c1788911be5ea5097c7a36a171c2e7b5712a37e69d64fb9deedce6a3c921"
+  ],
+  ".aidev/skills/aidev-reporting/SKILL.md": [
+    "b328067c4b2a53cc96c8dc7d9342a9961089972402d14c751a520f1fedf5bcae"
+  ],
+  ".aidev/skills/aidev-resume/SKILL.md": [
+    "870012e6261ad3a1f591bc8c198111833f81451523a1f238c4feb120d06cc9fc"
+  ],
+  ".aidev/skills/aidev-scheduler/SKILL.md": [
+    "a21d0c210a13722571575b8097f5ece3e4322972f4e96a48a5ae1dc649e6bd70"
+  ],
+  ".aidev/skills/aidev-sop/SKILL.md": [
+    "17e48ee1cf490cbe4a32c43a8bedd6254d307af6770219acd9266832b44cf0f6"
+  ],
+  ".aidev/skills/aidev-sop/references/routes.json": [
+    "65fbadcee991c6fb423394a75b876456d6072c55473c182564b8159750b7e414"
+  ],
+  ".aidev/standards/acceptance.md": [
+    "f4084966331d507c89e1960b3c64595a788444bd44772aabea075f15e14f07a8"
+  ],
+  ".aidev/standards/development.md": [
+    "b34dade06220630ed7dc9023d0cfad52481a917f4dd172dd492c9e83e3d7cd87"
+  ],
+  ".aidev/standards/testing.md": [
+    "9f6639f16db0aa86293b61113bbea84dd578cf3af5ebe63140d14d55f726d484"
+  ],
+  ".aidev/tools/knowledge.py": [
+    "a00651f9274568755da803d7fea79d8a8f159fc97b54dad2680ec3003da2f210"
+  ],
+  ".aidev/tools/node_report.mjs": [
+    "1ebdd27f8433ed6583a37fb68af219ec71cd69be52d8e640435ca12de0dfc52e"
+  ],
+  ".aidev/tools/python.ps1": [
+    "db5c87d5ae1f86f6b2326f5dcf574e66108f476aa1530d2696bf5b57e0411de5"
+  ],
+  ".aidev/tools/python.sh": [
+    "90a22f8b84ec09b2b835b18c8b23c9c1ef9c7fd7b2febd62136effa3a412a965"
+  ],
+  ".aidev/tools/unittest_report.py": [
+    "d166623c89f2419f81545eae8f7692e3d6ef70ad6438a909813dc54d1dcc9402"
+  ],
+  ".aidev/verify.py": [
+    "631f3206a48a72126cadad9bec3c15c9de7bf968a15c1752d86c8315ddc2ab77"
+  ],
+  ".github/copilot-instructions.md": [
+    "8608d44996ac58e65fc69811ea863ec8b1a9d1c013d4863597b631dd564c2a52",
+    "797d22bc86f19bb7eb4f7df2cd54371790b71e017c1afd3e10bad345cb5d1695"
+  ],
+  ".github/workflows/aidev.yml": [
+    "ed849ab4f4ced35cb3d83b4f9a538b603e5395599b9e447d304c06a5e93b3614"
+  ],
+  ".gitlab-ci.yml": [
+    "a05ffca0966dfafe665fbc79a9bf8a6aa4d6c52a57fa40a1154192be153b54b6"
+  ],
+  ".gitlab/ci/aidev.yml": [
+    "a05ffca0966dfafe665fbc79a9bf8a6aa4d6c52a57fa40a1154192be153b54b6"
+  ],
+  "AGENTS.md": [
+    "7e11e2c9c0fa6e8eeb268ba2031ae5d18dfc7cc8b0c2c0d860551709dc6b409a",
+    "68bec5d31bed3e94ea5bae8c1cb4e439455043f4adc2e40ac47261acddd1687f"
+  ],
+  "CLAUDE.md": [
+    "8608d44996ac58e65fc69811ea863ec8b1a9d1c013d4863597b631dd564c2a52",
+    "797d22bc86f19bb7eb4f7df2cd54371790b71e017c1afd3e10bad345cb5d1695"
+  ],
+  "GEMINI.md": [
+    "8608d44996ac58e65fc69811ea863ec8b1a9d1c013d4863597b631dd564c2a52",
+    "797d22bc86f19bb7eb4f7df2cd54371790b71e017c1afd3e10bad345cb5d1695"
+  ]
+}

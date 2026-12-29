@@ -100,6 +100,9 @@ class Governance(unittest.TestCase):
     def test_V45_pin_governance_separately_from_team_instructions(self):
         q = self.q
         old = q.git("rev-parse", "aidev-meta")
+        q.git("rm", "--cached", ".aidev/baseline.json")
+        self.assertFalse(q.flow("audit")["ready"])
+        q.git("restore", "--staged", ".aidev/baseline.json")
         for name in (
             ".aidev/standards/development.md",
             ".aidev/standards/testing.md",
@@ -181,7 +184,21 @@ class Governance(unittest.TestCase):
         q.finish()
         close = q.read(".aidev/changes/" + q.key + "/delivery.json")
         before = q.git("rev-parse", "aidev-meta")
+        plan = q.read(q.plan)
+        q.write(q.plan, dict(plan, goal="擅自改写批准内容"))
+        self.assertFalse(q.flow("audit")["ready"])
+        q.git("restore", q.plan)
         for path in (
+            q.plan,
+            ".aidev/changes/" + q.key + "/delivery.json",
+            close["evidence"],
+            close["report"],
+        ):
+            q.git("rm", "-q", path)
+            self.assertFalse(q.flow("audit")["ready"], path)
+            q.git("restore", "--source=HEAD", "--staged", "--worktree", path)
+        for path in (
+            ".aidev/architecture/decisions/20260101-尚无批准.md",
             close["report"],
             close["evidence"],
             ".aidev/changes/" + q.key + "/evidence/v9.json",

@@ -1,5 +1,6 @@
 """Inventory and policy for the installed workspace. No registry or cache writes."""
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -168,12 +169,19 @@ def files(c):
     package = c["skills"] + "/aidev-sop/"
     required = inventory(package)
     paths = dict.fromkeys(sorted(required), "installed")
+    pinned = set(ci_paths(c))
+    if c["ready"]:
+        pinned.add(".aidev/baseline.json")
+    if safe(MIGRATION).is_file():
+        pinned.add(MIGRATION)
     tracked = set(
-        git("ls-files", "-z", "--", ".aidev", package, *sorted(ENTRIES)).split("\0")
+        git("ls-files", "-z", "--", ".aidev", package, *sorted(ENTRIES | pinned)).split(
+            "\0"
+        )
     ) - {""}
     local = sorted(n for n in tracked if n.casefold().startswith(".aidev/local/"))
     require(not local, "本地资料禁止纳入版本控制 " + "、".join(local[:5]))
-    missing = required - tracked
+    missing = (required | pinned) - tracked
     require(
         not missing,
         "托管文件未纳入 Git，请核对忽略规则和暂存状态 "
@@ -182,10 +190,14 @@ def files(c):
     untracked = set(git("ls-files", "-zo", "--", ".aidev", package).split("\0")) - {""}
     legacy = history()
     for name in sorted((tracked | untracked) - required):
-        if name.startswith(".aidev/local/") or (
-            "__pycache__" in Path(name).parts
-            and name.endswith((".pyc", ".pyo"))
-            and name in untracked
+        if (
+            name in pinned
+            or name.startswith(".aidev/local/")
+            or (
+                "__pycache__" in Path(name).parts
+                and name.endswith((".pyc", ".pyo"))
+                and name in untracked
+            )
         ):
             continue
         if name in legacy:
@@ -195,7 +207,7 @@ def files(c):
         else:
             raise ValueError("未登记的工程文件，保留现场并核实归属 " + name)
         require(safe(name).is_file(), "托管资料缺失 " + name)
-    for name in ci_paths(c):
+    for name in sorted(pinned):
         paths[name] = "conditional"
     return paths
 
@@ -324,10 +336,39 @@ def validate(c, baseline=None):
     return fixed, checks, items
 
 
-def audit_records(items, meta):
+def audit_records(items, meta, scope):
     """Reconcile visible records only. Other branches may legitimately be absent."""
     jobs = {w["key"]: w for w in meta["work"].values()}
     signed = {}
+    for key, w in jobs.items():
+        # A worktree may legitimately be on main while another branch is active.
+        # Reconcile a visible closed change as a unit, not isolated filenames.
+        closed = w.get("closed")
+        if not closed:
+            continue
+        folder = ".aidev/changes/" + key + "/"
+        plan, delivery = folder + "plan.json", folder + "delivery.json"
+        bundle = {plan, delivery, closed["report"], closed["evidence"]}
+        if not bundle.intersection(items):
+            continue
+        missing = bundle - items.keys()
+        require(not missing, "已关闭交付缺件 " + "、".join(sorted(missing)))
+        current = load(plan)
+        require(
+            load(delivery) == closed
+            and current.get("base") == closed["base"]
+            and scope(w, current) == closed["plan"] == w["approval"]["version"],
+            "已关闭计划、设计或当前交付版本与批准不符 " + plan,
+        )
+        if current.get("design_change"):
+            decision = ".aidev/architecture/decisions/" + key + ".md"
+            require(
+                decision in items
+                and hashlib.sha256(safe(decision).read_bytes()).hexdigest()
+                == w["architecture"]["manifest"].get(decision),
+                "架构决策缺失或被改写 " + decision,
+            )
+
     for w in jobs.values():
         for version in [*w.get("superseded", []), w.get("closed")]:
             if version:
@@ -374,6 +415,15 @@ def audit_records(items, meta):
                 "未登记或已改写的历史证据 " + name,
             )
         elif parts[1] in ("specs", "architecture"):
+            if parts[1] == "architecture":
+                w = jobs.get(parts[-1][:-3])
+                require(
+                    w
+                    and w.get("frozen", {}).get("design_change")
+                    and w.get("proposal")
+                    and w.get("approval", {}).get("version") == w["proposal"],
+                    "架构决策没有匹配的获批设计 " + name,
+                )
             require(
                 any(
                     filled(line) and not line.lstrip().startswith("#")

@@ -316,7 +316,7 @@ def handle(c, m, routes, a, key, d, user, base):
             fixed, controls, items = (
                 verify_baseline(c, routes) if c["ready"] else governance.validate(c)
             )
-            governance.audit_records(items, m)
+            governance.audit_records(items, m, engine.scope)
             governance_info = dict(
                 fingerprint=digest(fixed),
                 unchanged_templates=governance.untailored(c),
@@ -352,7 +352,7 @@ def handle(c, m, routes, a, key, d, user, base):
         require(head, "空仓库先在授权下提交最小业务路径，再建基线")
         require(not engine.open_items(m), "活动需求期间不可自行重建放行规则")
         fixed, _, items = governance.validate(c)
-        governance.audit_records(items, m)
+        governance.audit_records(items, m, engine.scope)
         care.schedule(c)
         result = verify.baseline(c)
         require(governance.contract(c) == fixed, "运行期间治理资料改变，请重新审查")

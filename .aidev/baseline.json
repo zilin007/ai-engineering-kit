@@ -1,0 +1,242 @@
+{
+  "at": "2026-12-30T12:56:40+00:00",
+  "base": "c90c08e78ad0f116b520205ca1967ffecd189b0a7c1d558df2eea86a9865e3af",
+  "catalog": "1305cf1543cb037d65f634333e69d18b1cbef4a8c091bdbe68e8ed6c92c3ee86",
+  "checks": {
+    "governance": {
+      "at": "2026-12-30T12:55:11+00:00",
+      "check": "governance",
+      "command": "f77d788973aed3ede22e189ff0ba3786753c95e135085ec8b09eaab48137469d",
+      "exit": 0,
+      "log_digest": "b7051a3c66fc560b4f93e4faaf83fc768134f46104a84791eec5af4d481f43da",
+      "log_name": "run-g4j5wkbs.log",
+      "report": {
+        "errors": [],
+        "failed": [],
+        "files": {
+          "test_file_governance.Admission.test_V43_real_inventory_both_roots_and_conditional_ci": "tests/test_file_governance.py",
+          "test_file_governance.Admission.test_V43_unregistered_distribution_file_never_reaches_project": "tests/test_file_governance.py",
+          "test_file_governance.Admission.test_V44_enterprise_controls_required_before_initial_checks": "tests/test_file_governance.py",
+          "test_file_governance.Governance.test_V45_pin_governance_separately_from_team_instructions": "tests/test_file_governance.py",
+          "test_file_governance.Governance.test_V46_refuse_undeclared_and_tracked_local_material_without_deleting": "tests/test_file_governance.py",
+          "test_file_governance.Governance.test_V47_scoped_controls_receipts_and_organization_gaps": "tests/test_file_governance.py",
+          "test_file_governance.Governance.test_V48_audit_uses_actual_coordination_not_plausible_filenames": "tests/test_file_governance.py",
+          "test_file_governance.Governance.test_V49_project_specific_review_and_check_evidence": "tests/test_file_governance.py"
+        },
+        "passed": [
+          "test_file_governance.Admission.test_V43_real_inventory_both_roots_and_conditional_ci",
+          "test_file_governance.Admission.test_V43_unregistered_distribution_file_never_reaches_project",
+          "test_file_governance.Admission.test_V44_enterprise_controls_required_before_initial_checks",
+          "test_file_governance.Governance.test_V45_pin_governance_separately_from_team_instructions",
+          "test_file_governance.Governance.test_V46_refuse_undeclared_and_tracked_local_material_without_deleting",
+          "test_file_governance.Governance.test_V47_scoped_controls_receipts_and_organization_gaps",
+          "test_file_governance.Governance.test_V48_audit_uses_actual_coordination_not_plausible_filenames",
+          "test_file_governance.Governance.test_V49_project_specific_review_and_check_evidence"
+        ],
+        "skipped": []
+      }
+    },
+    "handoff": {
+      "at": "2026-12-30T12:55:40+00:00",
+      "check": "handoff",
+      "command": "a4c8eef725933eda7bd5046d51e84320063a0fa0c148e56c2ce579e02229feef",
+      "exit": 0,
+      "log_digest": "9f3655b7893a103528151fd1224b9a806209f5692de4db2bbe89e79dbf1aaacf",
+      "log_name": "run-4xjyc4ho.log",
+      "report": {
+        "errors": [],
+        "failed": [],
+        "files": {
+          "test_handoff.Handoff.test_V38_registration_requires_prompt_readback_and_authority": "tests/test_handoff.py",
+          "test_handoff.Handoff.test_V41_legacy_prompt_migrates_in_place_and_fences_old_trigger": "tests/test_handoff.py",
+          "test_handoff.Handoff.test_V42_already_checked_out_old_branch_is_fast_forwarded_before_claim": "tests/test_handoff.py",
+          "test_handoff.Handoff.test_V42_dirty_expired_lease_can_only_resume_on_original_workspace": "tests/test_handoff.py",
+          "test_handoff.Handoff.test_V42_do_not_fall_back_to_older_shared_commit": "tests/test_handoff.py",
+          "test_handoff.Handoff.test_V42_local_release_is_not_cross_machine_handoff": "tests/test_handoff.py",
+          "test_handoff.Handoff.test_V42_remote_disappearance_rejects_stale_checkpoint_before_switch": "tests/test_handoff.py"
+        },
+        "passed": [
+          "test_handoff.Handoff.test_V38_registration_requires_prompt_readback_and_authority",
+          "test_handoff.Handoff.test_V41_legacy_prompt_migrates_in_place_and_fences_old_trigger",
+          "test_handoff.Handoff.test_V42_already_checked_out_old_branch_is_fast_forwarded_before_claim",
+          "test_handoff.Handoff.test_V42_dirty_expired_lease_can_only_resume_on_original_workspace",
+          "test_handoff.Handoff.test_V42_do_not_fall_back_to_older_shared_commit",
+          "test_handoff.Handoff.test_V42_local_release_is_not_cross_machine_handoff",
+          "test_handoff.Handoff.test_V42_remote_disappearance_rejects_stale_checkpoint_before_switch"
+        ],
+        "skipped": []
+      }
+    },
+    "hosting": {
+      "at": "2026-12-30T12:55:43+00:00",
+      "check": "hosting",
+      "command": "2e388c5bbe695567e386ac3109f3c82635aab335e81fcf1846892aedd2cd749e",
+      "exit": 0,
+      "log_digest": "b8890f5d47638198a35f4808a89aee666fd1347e41aaa661798db90ab731ed9a",
+      "log_name": "run-ib9717b8.log",
+      "report": {
+        "errors": [],
+        "failed": [],
+        "files": {
+          "test_install_platforms.Platforms.test_V19_deny_cross_host_redirect": "tests/test_install_platforms.py",
+          "test_install_platforms.Platforms.test_V19_github_account_commit_and_stale_review": "tests/test_install_platforms.py",
+          "test_install_platforms.Platforms.test_V19_gitlab_approval_requires_reset_policy": "tests/test_install_platforms.py",
+          "test_install_platforms.Platforms.test_V29_configured_workflow_report_uses_exact_pr_and_sha": "tests/test_install_platforms.py",
+          "test_install_platforms.Platforms.test_V29_local_api_shape_not_a_live_provider": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V02_V19_existing_tests_protected": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V02_duplicate_test_added_without_deleting_assertion": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V02_protected_test_in_non_ascii_path": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V05_V29_maintenance_must_match_actual_proposal_no_feedback": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V19_evidence_directory_cannot_host_executable_code": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V19_revision_cannot_change_its_guard_or_entry": "tests/test_install_platforms.py",
+          "test_install_platforms.Policy.test_V29_combination_identified_and_missing_ledger_denied": "tests/test_install_platforms.py"
+        },
+        "passed": [
+          "test_install_platforms.Platforms.test_V19_deny_cross_host_redirect",
+          "test_install_platforms.Platforms.test_V19_github_account_commit_and_stale_review",
+          "test_install_platforms.Platforms.test_V19_gitlab_approval_requires_reset_policy",
+          "test_install_platforms.Platforms.test_V29_configured_workflow_report_uses_exact_pr_and_sha",
+          "test_install_platforms.Platforms.test_V29_local_api_shape_not_a_live_provider",
+          "test_install_platforms.Policy.test_V02_V19_existing_tests_protected",
+          "test_install_platforms.Policy.test_V02_duplicate_test_added_without_deleting_assertion",
+          "test_install_platforms.Policy.test_V02_protected_test_in_non_ascii_path",
+          "test_install_platforms.Policy.test_V05_V29_maintenance_must_match_actual_proposal_no_feedback",
+          "test_install_platforms.Policy.test_V19_evidence_directory_cannot_host_executable_code",
+          "test_install_platforms.Policy.test_V19_revision_cannot_change_its_guard_or_entry",
+          "test_install_platforms.Policy.test_V29_combination_identified_and_missing_ledger_denied"
+        ],
+        "skipped": []
+      }
+    },
+    "install": {
+      "at": "2026-12-30T12:55:44+00:00",
+      "check": "install",
+      "command": "9a5d03618b5e99dc9d581e5a77962259a629a06c87fcc626bc027ab44bae6fcb",
+      "exit": 0,
+      "log_digest": "c4bc0db88b3acdfbec7cd6f145afaeac4752d464b89910300d1849f329c73a84",
+      "log_name": "run-tu9za0yz.log",
+      "report": {
+        "errors": [],
+        "failed": [],
+        "files": {
+          "test_install.TestInstall.test_V09_conflict_falls_back_to_private_root": "tests/test_install.py",
+          "test_install.TestInstall.test_V09_duplicate_identity_refused_and_entry_has_read_only_routing": "tests/test_install.py",
+          "test_install.TestInstall.test_V09_forbidden_target_or_platform": "tests/test_install.py",
+          "test_install.TestInstall.test_V09_incomplete_distribution_never_installs": "tests/test_install.py",
+          "test_install.TestInstall.test_V09_new_project_no_write_preview_idempotence_and_modes": "tests/test_install.py",
+          "test_install.TestInstall.test_V28_case_collision_before_writes": "tests/test_install.py",
+          "test_install.TestInstall.test_V28_powershell_pipeline_and_redirected_utf8": "tests/test_install.py",
+          "test_install.TestInstall.test_V28_real_lock_abort_and_recovery": "tests/test_install.py",
+          "test_install.TestInstall.test_V28_wrappers": "tests/test_install.py",
+          "test_install.TestInstall.test_V30_migration_tracks_other_branches": "tests/test_install.py",
+          "test_install.TestInstall.test_V30_refuse_dirty_or_customized": "tests/test_install.py",
+          "test_install.TestInstall.test_V30_rollback_no_clobber": "tests/test_install.py",
+          "test_install.TestInstall.test_V30_shadow_preflight_reversal_and_preservation": "tests/test_install.py",
+          "test_install.TestInstall.test_ci_collision_is_atomic": "tests/test_install.py",
+          "test_install.TestInstall.test_existing_project_preserves_instructions_and_gitlab": "tests/test_install.py",
+          "test_install.TestInstall.test_no_symlink_escape": "tests/test_install.py"
+        },
+        "passed": [
+          "test_install.TestInstall.test_V09_conflict_falls_back_to_private_root",
+          "test_install.TestInstall.test_V09_duplicate_identity_refused_and_entry_has_read_only_routing",
+          "test_install.TestInstall.test_V09_forbidden_target_or_platform",
+          "test_install.TestInstall.test_V09_incomplete_distribution_never_installs",
+          "test_install.TestInstall.test_V09_new_project_no_write_preview_idempotence_and_modes",
+          "test_install.TestInstall.test_V28_case_collision_before_writes",
+          "test_install.TestInstall.test_V28_powershell_pipeline_and_redirected_utf8",
+          "test_install.TestInstall.test_V28_real_lock_abort_and_recovery",
+          "test_install.TestInstall.test_V28_wrappers",
+          "test_install.TestInstall.test_V30_migration_tracks_other_branches",
+          "test_install.TestInstall.test_V30_refuse_dirty_or_customized",
+          "test_install.TestInstall.test_V30_rollback_no_clobber",
+          "test_install.TestInstall.test_V30_shadow_preflight_reversal_and_preservation",
+          "test_install.TestInstall.test_ci_collision_is_atomic",
+          "test_install.TestInstall.test_existing_project_preserves_instructions_and_gitlab",
+          "test_install.TestInstall.test_no_symlink_escape"
+        ],
+        "skipped": []
+      }
+    },
+    "maintenance": {
+      "at": "2026-12-30T12:55:56+00:00",
+      "check": "maintenance",
+      "command": "3217345d96a4f6bd7bb95df5756155599ac8deda346063d40930a099dec43730",
+      "exit": 0,
+      "log_digest": "c6230a27d8b08ff1ec3225d45b86bce9016fe7534090074984b294de9583ea21",
+      "log_name": "run-t4qze864.log",
+      "report": {
+        "errors": [],
+        "failed": [],
+        "files": {
+          "test_care_cli.CareClient.test_V05_V14_V22_V24_V27_maintenance_through_client": "tests/test_care_cli.py"
+        },
+        "passed": [
+          "test_care_cli.CareClient.test_V05_V14_V22_V24_V27_maintenance_through_client"
+        ],
+        "skipped": []
+      }
+    },
+    "workflow": {
+      "at": "2026-12-30T12:56:02+00:00",
+      "check": "workflow",
+      "command": "b75d4c0f09a486eba6a724a199870347983fff3a454c136d2ae1bae8e16e94ff",
+      "exit": 0,
+      "log_digest": "f70f4474ab33da20e227e70c5dd554e522a0688bb040f1d8ed3402e95e41f26f",
+      "log_name": "run-8hoe8un2.log",
+      "report": {
+        "errors": [],
+        "failed": [],
+        "files": {
+          "test_dispatcher.Driver.test_V01_V06_V07_single_entry_from_intent_to_target_and_care": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V01_missing_case_evidence_blocks_and_allows_retest": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V04_V27_feedback_bound_to_original_criterion": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V07_V09_V15_consult_unchanged_and_pause_stops": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V07_V19_routing_drift_or_swapped_skill_refused": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V08_cycle_failure_returns_repair_then_stops": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V11_V12_V13_stale_writes_and_automatic_resume": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V11_question_is_no_authorization": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V12_V13_status_default_observes_without_impersonating": "tests/test_dispatcher.py",
+          "test_dispatcher.Driver.test_V12_V16_real_process_crash_new_intent": "tests/test_dispatcher.py"
+        },
+        "passed": [
+          "test_dispatcher.Driver.test_V01_V06_V07_single_entry_from_intent_to_target_and_care",
+          "test_dispatcher.Driver.test_V01_missing_case_evidence_blocks_and_allows_retest",
+          "test_dispatcher.Driver.test_V04_V27_feedback_bound_to_original_criterion",
+          "test_dispatcher.Driver.test_V07_V09_V15_consult_unchanged_and_pause_stops",
+          "test_dispatcher.Driver.test_V07_V19_routing_drift_or_swapped_skill_refused",
+          "test_dispatcher.Driver.test_V08_cycle_failure_returns_repair_then_stops",
+          "test_dispatcher.Driver.test_V11_V12_V13_stale_writes_and_automatic_resume",
+          "test_dispatcher.Driver.test_V11_question_is_no_authorization",
+          "test_dispatcher.Driver.test_V12_V13_status_default_observes_without_impersonating",
+          "test_dispatcher.Driver.test_V12_V16_real_process_crash_new_intent"
+        ],
+        "skipped": []
+      }
+    }
+  },
+  "config": "90d27e08d1a0547f4e057ab91f519d43799bf4445f797c57ae848c9118391c88",
+  "debt": [],
+  "environment": {
+    "arch": "x86_64",
+    "os": "linux",
+    "python": "3.12.14"
+  },
+  "governance": {
+    ".aidev/.gitattributes": "4584ec7dc0f0fb038061b464c04db871d7c89554544f03821ce03c2b809431cc",
+    ".aidev/.gitignore": "b62b4e493b3cb732f5b29528ef1410f924404949e988ff8b1d93062ab1e0f110",
+    ".aidev/FILES.md": "b727bdab13d008163c04e0506ef078bbb5b04908c8bbddafdf8fb393aca68752",
+    ".aidev/policy/maintenance.json": "8318a9a1699691cea50056ff5e41cbb851c30598713db92cadfb95b87d2545be",
+    ".aidev/product.md": "f93d987a836330e044df4547308eaf970c7f4adc32e10a3d898154c4253d5bb4",
+    ".aidev/standards/acceptance.md": "d6c2991c7800fd696863ed634fc078432f8b2a948e7b70411137b3d608f6c9cc",
+    ".aidev/standards/development.md": "6752cdaff7925fc4003a0221f9ff6a5ffc7beac8968469fa6d930422df2f78c3",
+    ".aidev/standards/testing.md": "b34f83dd582fe69e4bd46a26821df3141f4860d8a88db0ca1f98aa682cf8a3e0",
+    ".github/copilot-instructions.md": "4d5f6b50acaff85a57f4fe3a3063ec7d540675fbfb430211bbcd970727674d4f",
+    "AGENTS.md": "2b981f7db22489940bc950ffd08dd39f2d4d119c331f8e27653d1d261ad38d30",
+    "CLAUDE.md": "4d5f6b50acaff85a57f4fe3a3063ec7d540675fbfb430211bbcd970727674d4f",
+    "GEMINI.md": "4d5f6b50acaff85a57f4fe3a3063ec7d540675fbfb430211bbcd970727674d4f"
+  },
+  "owned_files": 50,
+  "policy": "c2193b54f7c077d6e6b5094d097c58fd1b815d5d773607189d53865c2433ad12",
+  "schema": 6,
+  "skills": "c47ced9a7e57a9749718395005a8abad2dc340c94a414d1e2eefdad7907f80e0"
+}

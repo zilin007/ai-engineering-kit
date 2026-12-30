@@ -1,47 +1,5 @@
 {
-  "source": "git",
-  "schema": 6,
-  "project_id": "1481ccab56c04233bed5f6d57786fa5a",
-  "ready": false,
-  "provider": "github",
-  "target": "main",
-  "skills": ".agents/skills",
-  "hosts": {
-    "github": {
-      "url": "https://github.com",
-      "repo": "zilin007/ai-engineering-kit",
-      "reviewers": [],
-      "workflow": "check.yml"
-    },
-    "gitlab": {
-      "url": "https://gitlab.com",
-      "repo": "",
-      "reviewers": []
-    }
-  },
-  "timezone": "+08:00",
-  "review": "self",
-  "modules": {
-    "distribution": [
-      "install.*",
-      "upgrade.*",
-      "upgrade-*.json",
-      "providers/*"
-    ],
-    "runtime": [
-      "kit/*"
-    ],
-    "validation": [
-      "tests/*",
-      "test.sh",
-      "test.ps1"
-    ],
-    "documentation": [
-      "README.md",
-      "BOOTSTRAP.md",
-      "guide/*"
-    ]
-  },
+  "archive_days": 180,
   "boundaries": [
     {
       "id": "offline-bootstrap",
@@ -53,6 +11,129 @@
       "pattern": "^[ \\t]*(?:from|import)[ \\t]+(?:urllib|http|httpx|requests|socket|ftplib|smtplib)\\b"
     }
   ],
+  "checks": {
+    "governance": {
+      "argv": [
+        "@python",
+        ".aidev/tools/unittest_report.py",
+        "-s",
+        "tests",
+        "-p",
+        "test_file_governance.py"
+      ],
+      "kind": "contract",
+      "timeout": 600
+    },
+    "handoff": {
+      "argv": [
+        "@python",
+        ".aidev/tools/unittest_report.py",
+        "-s",
+        "tests",
+        "-p",
+        "test_handoff.py"
+      ],
+      "kind": "consumer",
+      "timeout": 300
+    },
+    "hosting": {
+      "argv": [
+        "@python",
+        ".aidev/tools/unittest_report.py",
+        "-s",
+        "tests",
+        "-p",
+        "test_install_platforms.py"
+      ],
+      "kind": "contract",
+      "timeout": 300
+    },
+    "install": {
+      "argv": [
+        "@python",
+        ".aidev/tools/unittest_report.py",
+        "-s",
+        "tests",
+        "-p",
+        "test_install.py"
+      ],
+      "kind": "consumer",
+      "timeout": 600
+    },
+    "maintenance": {
+      "argv": [
+        "@python",
+        ".aidev/tools/unittest_report.py",
+        "-s",
+        "tests",
+        "-p",
+        "test_care_cli.py"
+      ],
+      "kind": "consumer",
+      "timeout": 300
+    },
+    "workflow": {
+      "argv": [
+        "@python",
+        ".aidev/tools/unittest_report.py",
+        "-s",
+        "tests",
+        "-p",
+        "test_dispatcher.py"
+      ],
+      "kind": "consumer",
+      "timeout": 600
+    }
+  },
+  "coord_remote": "",
+  "exceptions": [],
+  "hosts": {
+    "github": {
+      "repo": "zilin007/ai-engineering-kit",
+      "reviewers": [],
+      "url": "https://github.com",
+      "workflow": "check.yml"
+    },
+    "gitlab": {
+      "repo": "",
+      "reviewers": [],
+      "url": "https://gitlab.com"
+    }
+  },
+  "lease_minutes": 120,
+  "log_review_days": 30,
+  "max_repairs": 3,
+  "max_retries": 2,
+  "modules": {
+    "distribution": [
+      "install.*",
+      "upgrade.*",
+      "upgrade-*.json",
+      "providers/*"
+    ],
+    "documentation": [
+      "README.md",
+      "BOOTSTRAP.md",
+      "guide/*"
+    ],
+    "runtime": [
+      "kit/*"
+    ],
+    "validation": [
+      "tests/*",
+      "test.sh",
+      "test.ps1"
+    ]
+  },
+  "project_id": "1481ccab56c04233bed5f6d57786fa5a",
+  "protected_tests": [
+    "tests/test_*.py",
+    "tests/fixtures/*"
+  ],
+  "provider": "github",
+  "ready": true,
+  "review": "self",
+  "schema": 6,
   "sensitive": [
     "install.*",
     "upgrade.*",
@@ -63,81 +144,16 @@
     "tests/validate_self.py",
     "tests/exercise_ci.py"
   ],
-  "checks": {
-    "workflow": {
-      "kind": "consumer",
-      "argv": [
-        "@python",
-        ".aidev/tools/unittest_report.py",
-        "-s",
-        "tests",
-        "-p",
-        "test_dispatcher.py"
-      ],
-      "timeout": 600
-    },
-    "hosting": {
-      "kind": "contract",
-      "argv": [
-        "@python",
-        ".aidev/tools/unittest_report.py",
-        "-s",
-        "tests",
-        "-p",
-        "test_install_platforms.py"
-      ],
-      "timeout": 300
-    },
-    "install": {
-      "kind": "consumer",
-      "argv": [
-        "@python",
-        ".aidev/tools/unittest_report.py",
-        "-s",
-        "tests",
-        "-p",
-        "test_install.py"
-      ],
-      "timeout": 600
-    },
-    "governance": {
-      "kind": "contract",
-      "argv": [
-        "@python",
-        ".aidev/tools/unittest_report.py",
-        "-s",
-        "tests",
-        "-p",
-        "test_file_governance.py"
-      ],
-      "timeout": 600
-    },
-    "handoff": {
-      "kind": "consumer",
-      "argv": [
-        "@python",
-        ".aidev/tools/unittest_report.py",
-        "-s",
-        "tests",
-        "-p",
-        "test_handoff.py"
-      ],
-      "timeout": 300
-    },
-    "maintenance": {
-      "kind": "consumer",
-      "argv": [
-        "@python",
-        ".aidev/tools/unittest_report.py",
-        "-s",
-        "tests",
-        "-p",
-        "test_care_cli.py"
-      ],
-      "timeout": 300
-    }
-  },
+  "skills": ".agents/skills",
+  "source": "git",
   "standard_checks": {
+    "ACC-03": [
+      "workflow"
+    ],
+    "ACC-04": [
+      "hosting",
+      "governance"
+    ],
     "DEV-03": [
       "install",
       "hosting"
@@ -153,28 +169,12 @@
       "governance",
       "handoff",
       "maintenance"
-    ],
-    "ACC-03": [
-      "workflow"
-    ],
-    "ACC-04": [
-      "hosting",
-      "governance"
     ]
   },
   "standard_reviews": [
     "DEV-01",
     "DEV-06"
   ],
-  "protected_tests": [
-    "tests/test_*.py",
-    "tests/fixtures/*"
-  ],
-  "max_retries": 2,
-  "exceptions": [],
-  "coord_remote": "",
-  "lease_minutes": 120,
-  "archive_days": 180,
-  "log_review_days": 30,
-  "max_repairs": 3
+  "target": "main",
+  "timezone": "+08:00"
 }

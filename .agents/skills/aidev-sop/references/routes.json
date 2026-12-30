@@ -1,0 +1,836 @@
+{
+  "schema": 6,
+  "routes": [
+    {
+      "priority": 10,
+      "when": "consult",
+      "action": "answer",
+      "evidence": "只读核对并答复，禁止写入或补跑",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "新的授权请求"
+    },
+    {
+      "priority": 20,
+      "when": "unborn",
+      "action": "first-commit",
+      "evidence": "先按人确认的设计建立最小可执行路径并经授权首存，再 baseline",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "首次保存并重读"
+    },
+    {
+      "priority": 30,
+      "when": "bootstrap",
+      "action": "baseline",
+      "evidence": "按项目配置核验初始基线，提交受信配置和基线",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "基线生效"
+    },
+    {
+      "priority": 40,
+      "when": "choose",
+      "action": "select",
+      "evidence": "根据主仓、分支和指派唯一定位，不猜测",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "核实唯一对象"
+    },
+    {
+      "priority": 50,
+      "when": "recover",
+      "action": "recover",
+      "evidence": "核对未完成写入、缺失对象或版本分歧，安全恢复",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 60,
+      "when": "cancelled",
+      "action": "stop",
+      "evidence": "不自动重开，等待明确指令",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "明确重开"
+    },
+    {
+      "priority": 70,
+      "when": "pause",
+      "action": "unblock",
+      "evidence": "只在原阻塞已解除且有相应授权后解除",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "满足原解除条件"
+    },
+    {
+      "priority": 80,
+      "when": "correct",
+      "action": "correction",
+      "evidence": "已合入的问题单独建纠正任务，保留原交付",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 90,
+      "when": "integrate",
+      "action": "integrate",
+      "evidence": "核实目标分支、交付身份和原判据真实行为",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 95,
+      "when": "unverified",
+      "action": "wait-evidence",
+      "evidence": "当前目标未核实，核查缺口，获得新证据后再 integrate，禁止重复交付",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "目标变化或补足证据"
+    },
+    {
+      "priority": 100,
+      "when": "report",
+      "action": "report",
+      "evidence": "取回当前版本并汇报，不替人签收",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "有授权的宿主展示或渠道回读"
+    },
+    {
+      "priority": 110,
+      "when": "settled",
+      "action": "stop",
+      "evidence": "已处理该事件，按待办安排收束",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "反馈、主线变化或到期巡检"
+    },
+    {
+      "priority": 120,
+      "when": "waiting",
+      "action": "wait-target",
+      "evidence": "核实本轮交付，待合入事件或新的反馈",
+      "on_error": "pause-and-recheck",
+      "on_success": "stop",
+      "wake": "权威目标变化"
+    },
+    {
+      "priority": 130,
+      "when": "restore",
+      "action": "restore",
+      "evidence": "恢复到正确分支。若当前现场有无关内容，先隔离",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 140,
+      "when": "claim",
+      "action": "claim",
+      "evidence": "核对认领代次和写权，切换持有人不修改计划",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 150,
+      "when": "feedback",
+      "action": "triage",
+      "evidence": "逐项处理新阻断。可修复但未复验不得放行",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 160,
+      "when": "draft",
+      "action": "propose",
+      "evidence": "补齐完整方案、判据、任务与回退，冻结具体版本",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 170,
+      "when": "design",
+      "action": "design",
+      "evidence": "核对设计增量与影响，形成待确认差量",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 180,
+      "when": "approval",
+      "action": "approve",
+      "evidence": "展示冻结的人的决定内容，等待真实版本批准",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "针对所示方案的明确决定"
+    },
+    {
+      "priority": 190,
+      "when": "red",
+      "action": "red",
+      "evidence": "固化反例并在旧树证明，已有用例可复用",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 200,
+      "when": "work",
+      "action": "implement",
+      "evidence": "逐任务完成最小改动，更新资料并记录实际证据",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 210,
+      "when": "architecture",
+      "action": "architecture",
+      "evidence": "逐项核实差异与消费者，绑定当前候选",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 220,
+      "when": "checks",
+      "action": "verify",
+      "evidence": "隔离重跑原反例、质量和回归检查",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 230,
+      "when": "resolve",
+      "action": "resolve",
+      "evidence": "按问题提交修复和复验依据或有效撤销，逐条处理",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 240,
+      "when": "review",
+      "action": "review",
+      "evidence": "复核同一候选及先前意见，明确当前身份等级",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 250,
+      "when": "acceptance",
+      "action": "accept",
+      "evidence": "逐判据核对真实结果及冲突，拒绝默认成功",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 260,
+      "when": "delivery",
+      "action": "close",
+      "evidence": "复核全链，形成不可覆盖的交付记录和报告",
+      "on_error": "bounded-repair",
+      "on_success": "recompute",
+      "wake": "当前专项取得证据后立即重算"
+    },
+    {
+      "priority": 270,
+      "when": "idle",
+      "action": "discover",
+      "evidence": "无在途工作。按新意图或到期事件分流",
+      "on_error": "pause-and-recheck",
+      "on_success": "recompute",
+      "wake": "用户意图或维护事件"
+    }
+  ],
+  "events": [
+    "audit",
+    "status",
+    "advance",
+    "refresh",
+    "release",
+    "checkpoint",
+    "sync",
+    "pause",
+    "cancel",
+    "reopen",
+    "new",
+    "feedback",
+    "receipt",
+    "send-intent",
+    "send-result",
+    "reports",
+    "report-hold",
+    "ci",
+    "care-schedule",
+    "care-register",
+    "care-status",
+    "care-fail",
+    "care-scan",
+    "care-finish",
+    "care-publish",
+    "care-reconcile",
+    "care-search",
+    "care-graph",
+    "care-audit",
+    "care-index",
+    "resolve-comment",
+    "link-correction",
+    "rebase-plan",
+    "cycle",
+    "renew",
+    "recover-new"
+  ],
+  "autonomous": [
+    "verify",
+    "close"
+  ],
+  "cycle": {
+    "automatic": [
+      "restore",
+      "claim",
+      "verify",
+      "close",
+      "integrate",
+      "care-scan",
+      "care-reconcile",
+      "propose",
+      "recover-new"
+    ],
+    "stops": [
+      "answer",
+      "stop",
+      "wait-target",
+      "wait-evidence",
+      "approve",
+      "select",
+      "unblock",
+      "report",
+      "discover"
+    ],
+    "limit": 32
+  },
+  "skill": "aidev-sop",
+  "actions": {
+    "accept": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/change/delivery.md"
+      ]
+    },
+    "advance": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": []
+    },
+    "answer": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md"
+      ]
+    },
+    "approve": {
+      "lifecycle": "change",
+      "executor": "human",
+      "submit": true,
+      "references": [
+        "references/change/proposal.md"
+      ]
+    },
+    "architecture": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/review/architecture.md",
+        "references/review/quality.md"
+      ]
+    },
+    "audit": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": []
+    },
+    "baseline": {
+      "lifecycle": "project",
+      "executor": "host",
+      "submit": false,
+      "references": [
+        "references/project/bootstrap.md",
+        "references/change/design.md",
+        "references/review/quality.md"
+      ]
+    },
+    "cancel": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "care-audit": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md"
+      ]
+    },
+    "care-fail": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "care-finish": {
+      "lifecycle": "maintenance",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/maintenance/knowledge.md",
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "care-graph": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md"
+      ]
+    },
+    "care-index": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md"
+      ]
+    },
+    "care-publish": {
+      "lifecycle": "maintenance",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/maintenance/knowledge.md",
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "care-reconcile": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md"
+      ]
+    },
+    "care-register": {
+      "lifecycle": "maintenance",
+      "executor": "host",
+      "submit": true,
+      "references": [
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "care-scan": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md",
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "care-schedule": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "care-search": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/knowledge.md"
+      ]
+    },
+    "care-status": {
+      "lifecycle": "maintenance",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/maintenance/scheduling.md"
+      ]
+    },
+    "checkpoint": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "ci": {
+      "lifecycle": "change",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/change/delivery.md"
+      ]
+    },
+    "claim": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "close": {
+      "lifecycle": "change",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/change/delivery.md"
+      ]
+    },
+    "correction": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": false,
+      "references": [
+        "references/change/proposal.md",
+        "references/operations/reporting.md"
+      ]
+    },
+    "cycle": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": []
+    },
+    "design": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/change/design.md",
+        "references/change/proposal.md"
+      ]
+    },
+    "discover": {
+      "lifecycle": "shared",
+      "executor": "wait",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "feedback": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "first-commit": {
+      "lifecycle": "project",
+      "executor": "host",
+      "submit": false,
+      "references": [
+        "references/project/bootstrap.md",
+        "references/change/design.md",
+        "references/review/quality.md"
+      ]
+    },
+    "implement": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/change/implementation.md"
+      ]
+    },
+    "integrate": {
+      "lifecycle": "change",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/change/delivery.md"
+      ]
+    },
+    "link-correction": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "new": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/change/proposal.md",
+        "references/change/design.md"
+      ]
+    },
+    "pause": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "propose": {
+      "lifecycle": "change",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/change/proposal.md"
+      ]
+    },
+    "rebase-plan": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "receipt": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "recover": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "recover-new": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "red": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/change/implementation.md",
+        "references/review/quality.md"
+      ]
+    },
+    "refresh": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "release": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "renew": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "reopen": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "report": {
+      "lifecycle": "shared",
+      "executor": "host",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md",
+        "references/change/delivery.md"
+      ]
+    },
+    "report-hold": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "reports": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "resolve": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "resolve-comment": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "restore": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "review": {
+      "lifecycle": "change",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/review/code.md",
+        "references/review/quality.md"
+      ]
+    },
+    "select": {
+      "lifecycle": "shared",
+      "executor": "human",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "send-intent": {
+      "lifecycle": "shared",
+      "executor": "host",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "send-result": {
+      "lifecycle": "shared",
+      "executor": "host",
+      "submit": false,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "status": {
+      "lifecycle": "shared",
+      "executor": "script",
+      "submit": false,
+      "references": []
+    },
+    "stop": {
+      "lifecycle": "shared",
+      "executor": "wait",
+      "submit": false,
+      "references": []
+    },
+    "sync": {
+      "lifecycle": "shared",
+      "executor": "host",
+      "submit": false,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "triage": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/reporting.md"
+      ]
+    },
+    "unblock": {
+      "lifecycle": "shared",
+      "executor": "agent",
+      "submit": true,
+      "references": [
+        "references/operations/recovery.md"
+      ]
+    },
+    "verify": {
+      "lifecycle": "change",
+      "executor": "script",
+      "submit": false,
+      "references": [
+        "references/review/quality.md",
+        "references/change/implementation.md"
+      ]
+    },
+    "wait-evidence": {
+      "lifecycle": "change",
+      "executor": "wait",
+      "submit": false,
+      "references": [
+        "references/change/delivery.md"
+      ]
+    },
+    "wait-target": {
+      "lifecycle": "change",
+      "executor": "wait",
+      "submit": false,
+      "references": [
+        "references/change/delivery.md"
+      ]
+    }
+  }
+}

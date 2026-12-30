@@ -1,0 +1,7 @@
+{
+  "cadence": "weekly",
+  "weekday": 1,
+  "time": "09:00",
+  "quiet_unchanged": true,
+  "batch_size": 200
+}

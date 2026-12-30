@@ -41,6 +41,9 @@
 | 目录、初始化和持续维护 | [资料责任表](kit/.aidev/FILES.md) · [工程流程](guide/engineering.md) |
 | 测试和验收 | [质量契约](guide/checks.md) · [49 项验收要求](guide/acceptance.csv) |
 | 权限和集成 | [Git、GitHub、GitLab](guide/platforms.md) · [定时和知识库](guide/maintenance.md) |
-| 脚手架自身开发 | [仓库协作规则](AGENTS.md) · [验证流程](guide/self-check.md) |
+| 脚手架自身开发 | [仓库协作规则](AGENTS.md) · [项目范围](.aidev/product.md) · [架构和恢复](.aidev/architecture/current.md) · [行为与已知偏差](.aidev/specs/current.md) |
+| 脚手架自身验证 | [日常检查](.aidev/standards/testing.md) · [隔离验证流程](guide/self-check.md) |
+
+维护本仓库时，使用根目录的 `.aidev/flow.py` 和项目指定的工程包。接入其他项目时，从仓外运行安装器。安装器从 `kit/` 读取产品模板，根目录的项目身份、规范和协调历史仅供本仓库使用。
 
 本项目使用 Git 提交记录变更，GitHub 上的分支、Pull Request 和检查记录用于追踪结果。无独立发行编号。建议在采用或更新脚手架时记录审核过的提交 SHA。
